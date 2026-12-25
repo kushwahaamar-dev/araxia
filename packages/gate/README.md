@@ -126,7 +126,7 @@ An agent that can reach the same credentials another way can walk around any gat
 
 ## What was tested
 
-`npm run check` runs types, lint and the vitest suites (core 158, form 3, gate 165). `npm run test:browser -w @araxia/gate` runs 4 scripts in Chrome (Python Playwright 1.58 with CDP virtual authenticator, no real Touch ID):
+`npm run check` runs types, lint and the vitest suites (core 158, form 3, gate 196, site 59). `npm run test:browser -w @araxia/gate` runs 4 scripts in Chrome (Python Playwright 1.58 with CDP virtual authenticator, no real Touch ID):
 
 - `local.py` (9 checks): setup through the localhost page, approve and run, refuse with a note, the pause after two refusals, three simultaneous asks answered one at a time, `araxia log`, and `araxia verify` of a stored receipt.
 - `phone.py` (5): an iPhone 13 sized browser pairs through the link, signs, approves and refuses through the in-memory mailbox.
