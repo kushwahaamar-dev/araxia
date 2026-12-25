@@ -36,12 +36,15 @@ function plain(text: string): Node[] {
   return text.split(/(\[U\+[0-9A-F]{4,6}\])/).map((part) => (/^\[U\+/.test(part) ? el("span", { class: "hidden-char" }, part) : document.createTextNode(part)));
 }
 
-function boxFor(row: Row, carbon: boolean): HTMLElement {
+function boxFor(row: Row, action: Action, carbon: boolean): HTMLElement {
+  // A list shows each entry in its own outline. An empty list shows the field's "None" as plain text, so it cannot pass for an entry.
+  const raw = (action as unknown as Record<string, unknown>)[row.key];
+  const items = Array.isArray(raw) && raw.length > 0;
   const box = el("div", { class: `box ${row.loud === "plain" ? "" : row.loud}`.trim() });
   box.append(el("span", { class: "label" }, row.label));
   const value = el("span", { class: carbon ? "value carbon" : "value" });
   row.lines.forEach((line) => {
-    const item = el("span", { class: row.lines.length > 1 ? "line item" : "line" });
+    const item = el("span", { class: items ? (line === "" ? "line item blank" : "line item") : "line" });
     item.append(...plain(line));
     value.append(item);
   });
@@ -49,9 +52,9 @@ function boxFor(row: Row, carbon: boolean): HTMLElement {
   return box;
 }
 
-function sheet(title: string, rows: Row[], cls: string, carbon: boolean): HTMLElement {
+function sheet(title: string, rows: Row[], action: Action, cls: string, carbon: boolean): HTMLElement {
   const s = el("section", { class: `sheet ${cls}`.trim() }, el("p", { class: "sheet-title" }, title));
-  for (const r of rows) s.append(boxFor(r, carbon));
+  for (const r of rows) s.append(boxFor(r, action, carbon));
   return s;
 }
 
@@ -71,11 +74,11 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
     if (until !== null && nowMs() > until) problems.push({ field: "until", sentence: "This request has already expired." });
   }
   const rows = problems.length === 0 ? describe(action) : [];
-  const top = sheet(rows[0]?.lines[0] ?? "This cannot be shown", rows.slice(1), "", false);
+  const top = sheet(rows[0]?.lines[0] ?? "This cannot be shown", rows.slice(1), action, "", false);
   const copies = el("div", {});
   if (rows.length > 0) {
     const loudRows = rows.filter((r) => r.loud === "loud");
-    copies.append(sheet("Copy for the machine", loudRows, "sheet-canary", true), sheet("Your copy", loudRows, "sheet-pink", true));
+    copies.append(sheet("Copy for the machine", loudRows, action, "sheet-canary", true), sheet("Your copy", loudRows, action, "sheet-pink", true));
   }
   const stack = el("div", { class: "stack" }, top, copies);
   const lift = el("button", { class: "lift-hint", type: "button" }, "Lift the top sheet to see the copies");

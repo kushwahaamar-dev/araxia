@@ -9,4 +9,8 @@ describe("form", () => {
   it("has no gradients", () => {
     expect(formCss()).not.toMatch(/gradient/);
   });
+  it("closes every comment", () => {
+    const css = formStyles();
+    expect(css.split("/*").length).toBe(css.split("*/").length);
+  });
 });
