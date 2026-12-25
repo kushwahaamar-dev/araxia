@@ -55,27 +55,27 @@ const build = (r: Rig) => (): PayAction => ({ ...commonFields(r.cfg), kind: "pay
 
 describe("asking through the mailbox", () => {
   it("accepts an answer that signs exactly the action", async () => {
-    const r = await withPhone(async () => "sign");
+    const r = await withPhone(() => Promise.resolve("sign"));
     const out = await approve(build(r), r.cfg, { via: "phone" });
     expect(out.ok).toBe(true);
     expect(readLog(r.home).map((e) => e.event)).toEqual(["asked", "approved"]);
   });
 
   it("rejects an answer that signs a different amount, and says which check failed", async () => {
-    const r = await withPhone(async () => "tamper");
+    const r = await withPhone(() => Promise.resolve("tamper"));
     const out = await approve(build(r), r.cfg, { via: "phone" });
     expect(out).toMatchObject({ ok: false, why: "invalid" });
     expect(!out.ok && out.sentence).toMatch(/challenge is the hash of some other action/);
   });
 
   it("rejects bytes that do not decrypt", async () => {
-    const r = await withPhone(async () => "garbage");
+    const r = await withPhone(() => Promise.resolve("garbage"));
     const out = await approve(build(r), r.cfg, { via: "phone" });
     expect(out).toMatchObject({ ok: false, why: "invalid" });
   });
 
   it("passes the refusal note on, and pauses after two refusals in a row", async () => {
-    const r = await withPhone(async () => "refuse");
+    const r = await withPhone(() => Promise.resolve("refuse"));
     const first = await approve(build(r), r.cfg, { via: "phone" });
     expect(first).toMatchObject({ ok: false, why: "refused", note: "no thanks" });
     expect(loadRefusals(r.home).count).toBe(1);

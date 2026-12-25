@@ -88,16 +88,16 @@ describe("one question at a time", () => {
     const lock = join(r.home, "ask.lock");
     mkdirSync(lock);
     writeFileSync(join(lock, "owner.json"), JSON.stringify({ pid: 2 ** 22 + 12345 }));
-    expect(await withAskLock(r.home, 2000, 60_000, async () => "got it")).toBe("got it");
+    expect(await withAskLock(r.home, 2000, 60_000, () => Promise.resolve("got it"))).toBe("got it");
   });
   it("takes over a lock held for too long, and gives up waiting for a live one", async () => {
     const r = await rig();
     const lock = join(r.home, "ask.lock");
     mkdirSync(lock);
     writeFileSync(join(lock, "owner.json"), JSON.stringify({ pid: process.pid }));
-    expect(await withAskLock(r.home, 300, 60_000, async () => "no")).toBe("busy");
+    expect(await withAskLock(r.home, 300, 60_000, () => Promise.resolve("no"))).toBe("busy");
     const old = new Date(Date.now() - 3_600_000);
     utimesSync(lock, old, old);
-    expect(await withAskLock(r.home, 300, 60_000, async () => "yes")).toBe("yes");
+    expect(await withAskLock(r.home, 300, 60_000, () => Promise.resolve("yes"))).toBe("yes");
   });
 });

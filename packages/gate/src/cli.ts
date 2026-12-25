@@ -6,7 +6,7 @@ import { carryRun, loadTicket, saveTicket } from "./carry.js";
 import { addHook, claudeIsHere, hookLines, installBundle, removeHook } from "./claude.js";
 import { handleHook } from "./hook.js";
 import { pageHash } from "./page.js";
-import { planRun, PlanError } from "./plan.js";
+import { planRun, PlanError, type RunPlan } from "./plan.js";
 import { buildRequest, RequestError, sendApproved } from "./request.js";
 import {
   appendLog,
@@ -119,7 +119,7 @@ async function run(args: string[]): Promise<void> {
     return fail(e instanceof Error ? e.message : "error");
   }
   if (!o.ok) explain(o);
-  saveTicket({ action: o.action as RunAction, receipt: o.text, plan: planned! });
+  saveTicket({ action: o.action as RunAction, receipt: o.text, plan: planned! as RunPlan });
   const out = await carryRun(loadTicket(o.action.nonce));
   rmSync(ticketFile(o.action.nonce), { force: true });
   if (!out.ran) say(`araxia: ${out.sentence ?? "not run."}`);
@@ -162,10 +162,9 @@ async function secret(args: string[]): Promise<void> {
     return say(`Stored ${name}. It is shown by name only and never printed.`);
   }
   if (sub === "rm") {
-    const all = loadSecrets();
-    delete all[name];
+    const keep = Object.entries(loadSecrets()).filter(([k]) => k !== name);
     rmSync(`${stateDir()}/secrets.json`, { force: true });
-    for (const [k, v] of Object.entries(all)) saveSecret(k, v);
+    for (const [k, v] of keep) saveSecret(k, v);
     return say(`Removed ${name}.`);
   }
   fail("Usage: araxia secret set|list|rm <NAME>");

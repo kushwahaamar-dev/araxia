@@ -142,7 +142,7 @@ export function parseShell(src: string, depth = 0): Parsed {
       for (let j = 0; j < inner.length; j++) {
         const d = inner[j]!;
         if (d === "\\" && /[$`"\\\n]/.test(inner[j + 1] ?? "")) {
-          if (inner[j + 1] !== "\n") buf += inner[j + 1];
+          if (inner[j + 1] !== "\n") buf += inner[j + 1] ?? "";
           j++;
         } else if (d === "$" && inner[j + 1] === "(") {
           const close = matchParen(inner, j + 1);
@@ -201,7 +201,7 @@ export function parseShell(src: string, depth = 0): Parsed {
         let quoted = false;
         for (; j < src.length && !/[\s;&|()<>]/.test(src[j]!); j++) {
           if (src[j] === "'" || src[j] === '"' || src[j] === "\\") quoted = true;
-          else delim += src[j];
+          else delim += src[j] ?? "";
         }
         heredocs.push({ delim, strip, quoted });
         if (/^\d+$/.test(buf)) {

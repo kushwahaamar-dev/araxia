@@ -11,7 +11,7 @@ function settingsFile(): string {
 export const claudeIsHere = (): boolean => existsSync(join(process.env.HOME ?? "", ".claude"));
 
 interface Settings {
-  hooks?: { PreToolUse?: { matcher?: string; hooks?: { args?: string[] }[] }[] };
+  hooks?: { PreToolUse?: { matcher?: string; hooks?: { type?: string; command?: string; args?: string[]; timeout?: number; onFailure?: string }[] }[] };
 }
 
 /** Where the hook points: a copy of this bundle and the page, kept in araxia's own folder so npx's cache can be cleared. */
@@ -26,7 +26,7 @@ export function installBundle(home: string): string {
   return join(bin, "araxia.mjs");
 }
 
-export function hookEntry(bundle: string): object {
+export function hookEntry(bundle: string): NonNullable<NonNullable<Settings["hooks"]>["PreToolUse"]>[number] {
   return {
     matcher: HOOK_MATCHER,
     hooks: [{ type: "command", command: process.execPath, args: [bundle, "hook"], timeout: 900, onFailure: "block" }],
@@ -49,7 +49,7 @@ export function addHook(bundle: string): "added" | "present" {
   const { data } = load();
   const list = (data.hooks ??= {}).PreToolUse ??= [];
   if (list.some(isOurs)) return "present";
-  list.push(hookEntry(bundle) as never);
+  list.push(hookEntry(bundle));
   mkdirSync(join(process.env.HOME ?? "", ".claude"), { recursive: true });
   writeFileAtomic(settingsFile(), JSON.stringify(data, null, 2) + "\n");
   return "added";

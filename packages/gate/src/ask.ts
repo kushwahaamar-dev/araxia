@@ -120,7 +120,7 @@ export async function approve(build: () => Action, cfg: Config, opts: { via?: "l
       const note = typeof reply.note === "string" && reply.note.trim() !== "" ? reply.note.trim().slice(0, 200) : undefined;
       return { ok: false, why: "refused", sentence: "The person said no.", ...(note !== undefined ? { note } : {}) };
     }
-    if (reply.type !== "answer") return { ok: false, why: "invalid", sentence: reply.type === "error" ? `The page reported a problem: ${String(reply.message)}` : "The reply was not an answer." };
+    if (reply.type !== "answer") return { ok: false, why: "invalid", sentence: reply.type === "error" ? `The page reported a problem: ${reply.message}` : "The reply was not an answer." };
     const receipt: Receipt = { action: action as unknown as JsonObject, response: reply.response };
     let text: string;
     try {

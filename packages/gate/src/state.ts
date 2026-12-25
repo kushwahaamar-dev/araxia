@@ -86,7 +86,7 @@ export function loadConfig(dir = stateDir()): Config | null {
   const file = path("config.json", dir);
   if (!existsSync(file)) return null;
   const raw = parseJson(readFileSync(file, "utf8")) as unknown as Config;
-  if (raw.version !== 2) throw new StateError("config.json is from a different version of araxia.");
+  if ((raw.version as number) !== 2) throw new StateError("config.json is from a different version of araxia.");
   return raw;
 }
 
