@@ -1,6 +1,7 @@
 """Shared helpers for the browser tests: scratch home, the araxia command, Chrome with a virtual authenticator."""
 import atexit
 import os
+import pty
 import queue
 import random
 import re
@@ -27,9 +28,17 @@ class Araxia:
 
     program = ["node", str(BUNDLE)]
 
-    def __init__(self, args, env, cwd=None, stdin=None):
-        self.proc = subprocess.Popen([*self.program, *args], env=env, cwd=cwd, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    def __init__(self, args, env, cwd=None, stdin=None, tty=False):
+        """tty=True gives the command a terminal on standard input, which the shipped program wants for setup and pair."""
+        self.tty_master = None
+        if tty:
+            self.tty_master, slave = pty.openpty()
+            stdin_arg = slave
+        else:
+            stdin_arg = subprocess.PIPE if stdin is not None else subprocess.DEVNULL
+        self.proc = subprocess.Popen([*self.program, *args], env=env, cwd=cwd, stdin=stdin_arg, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if tty:
+            os.close(slave)
         if stdin is not None:
             self.proc.stdin.write(stdin)
             self.proc.stdin.close()

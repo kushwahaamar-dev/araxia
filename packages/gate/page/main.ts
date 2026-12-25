@@ -34,14 +34,52 @@ function status(title: string, detail: string): void {
 
 /** Text with [U+XXXX] markers drawn so they cannot be mistaken for ordinary text. */
 function plain(text: string): Node[] {
-  return text.split(/(\[U\+[0-9A-F]{4,6}\])/).map((part) => (/^\[U\+/.test(part) ? el("span", { class: "hidden-char" }, part) : document.createTextNode(part)));
+  return text.split(/(\[U\+[0-9A-F]{4,6}\])/).flatMap((part) => (/^\[U\+/.test(part) ? [el("span", { class: "hidden-char" }, part)] : breakAfterSlashes(part)));
+}
+
+/** A path wraps at its slashes instead of in the middle of a name. */
+function breakAfterSlashes(text: string): Node[] {
+  return text.split("/").flatMap((piece, i, all) => [document.createTextNode(i < all.length - 1 ? `${piece}/` : piece), ...(i < all.length - 1 ? [document.createElement("wbr")] : [])]);
+}
+
+const shellWord = (a: string): string => (/^[\w@%+=:,./~-]+$/.test(a) ? a : `'${a.replaceAll("'", `'\\''`)}'`);
+
+/** The plain sentence above the form: what the agent wants, in the words the person would type. */
+function headline(action: Action): HTMLElement | null {
+  if (action.kind === "run") {
+    const [prog = "", ...rest] = action.argv;
+    if (prog === "araxia") {
+      const what = rest[0] === "setup" ? "Prove this key works. Nothing will run." : "Araxia asks you to confirm a change to itself. Nothing will run.";
+      return el("div", { class: "headline" }, el("p", { class: "lead" }, what), el("p", { class: "cmd" }, ...plain(action.argv.map(shellWord).join(" "))));
+    }
+    const shown = [prog.slice(prog.lastIndexOf("/") + 1), ...rest].map(shellWord).join(" ");
+    const from = prog.includes("/") ? [el("p", { class: "from" }, "Program: ", ...plain(prog))] : [];
+    return el("div", { class: "headline" }, el("p", { class: "lead" }, "Your agent wants to run"), el("p", { class: "cmd" }, ...plain(shown)), ...from);
+  }
+  if (action.kind === "request") return el("div", { class: "headline" }, el("p", { class: "lead" }, "Your agent wants to send"), el("p", { class: "cmd" }, ...plain(`${action.method} ${action.url}`)));
+  return null;
+}
+
+/** Counts down to the end of the request and withholds the button when it runs out. */
+function countdown(until: number, line: HTMLElement, yes: HTMLButtonElement): () => void {
+  const at = new Date(until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const tick = (): void => {
+    const left = Math.max(0, Math.ceil((until - nowMs()) / 1000));
+    line.textContent = left > 0 ? `Answer within ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} (until ${at})` : "This request has run out. Ask again from your computer.";
+    line.classList.toggle("late", left === 0);
+    if (left === 0) yes.disabled = true;
+  };
+  tick();
+  const timer = window.setInterval(tick, 1000);
+  return () => window.clearInterval(timer);
 }
 
 function boxFor(row: Row, action: Action, carbon: boolean): HTMLElement {
   // A list shows each entry in its own outline. An empty list shows the field's "None" as plain text, so it cannot pass for an entry.
   const raw = (action as unknown as Record<string, unknown>)[row.key];
   const items = Array.isArray(raw) && raw.length > 0;
-  const box = el("div", { class: `box ${row.loud === "plain" ? "" : row.loud}`.trim() });
+  const alert = row.key === "dirty" && items;
+  const box = el("div", { class: `box ${row.loud === "plain" ? "" : row.loud} ${alert ? "alert" : ""}`.trim() });
   box.append(el("span", { class: "label" }, row.label));
   const value = el("span", { class: carbon ? "value carbon" : "value" });
   row.lines.forEach((line) => {
@@ -55,7 +93,9 @@ function boxFor(row: Row, action: Action, carbon: boolean): HTMLElement {
 
 function sheet(title: string, rows: Row[], action: Action, cls: string, carbon: boolean): HTMLElement {
   const s = el("section", { class: `sheet ${cls}`.trim() }, el("p", { class: "sheet-title" }, title));
-  for (const r of rows) s.append(boxFor(r, action, carbon));
+  const fine = rows.filter((r) => r.loud === "quiet");
+  for (const r of rows.filter((x) => x.loud !== "quiet")) s.append(boxFor(r, action, carbon));
+  if (fine.length > 0) s.append(el("details", { class: "fine" }, el("summary", {}, "Fine print"), ...fine.map((r) => boxFor(r, action, carbon))));
   return s;
 }
 
@@ -77,17 +117,24 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
   const rows = problems.length === 0 ? describe(action) : [];
   const raw = typeof msg.action === "object" && msg.action !== null ? Object.entries(msg.action as Record<string, unknown>) : [];
   const top = sheet(rows[0]?.lines[0] ?? "This cannot be shown", rows.slice(1), action, "", false);
-  const copies = el("div", {});
+  const copies = el("div", { hidden: "" });
   if (rows.length > 0) {
     const loudRows = rows.filter((r) => r.loud === "loud");
     copies.append(sheet("Copy for the machine", loudRows, action, "sheet-canary", true), sheet("Your copy", loudRows, action, "sheet-pink", true));
   }
   const stack = el("div", { class: "stack" }, top, copies);
   const lift = el("button", { class: "lift-hint", type: "button" }, "Lift the top sheet to see the copies");
-  lift.addEventListener("click", () => stack.classList.toggle("lift"));
+  lift.addEventListener("click", () => {
+    copies.hidden = !copies.hidden;
+    stack.classList.toggle("lift", !copies.hidden);
+    lift.textContent = copies.hidden ? "Lift the top sheet to see the copies" : "Put the top sheet back";
+  });
   const stampHolder = el("div", { class: "stamp" });
   top.append(stampHolder);
   copies.querySelectorAll(".sheet").forEach((s) => s.append(el("div", { class: "stamp" })));
+  const head = problems.length === 0 ? headline(action) : null;
+  const clock = el("p", { class: "clock" });
+  if (head) top.insertBefore(el("div", { class: "ask" }, head, clock), top.children[1] ?? null);
   for (const p of problems) top.insertBefore(el("p", { class: "problem", role: "alert" }, p.sentence), top.children[1] ?? null);
   if (rows.length > 0) stack.append(lift);
   // Even when the button is withheld, the person sees what was sent, with every hidden character written out.
@@ -104,6 +151,8 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
   const no = el("button", { class: "btn no", type: "button" }, "No");
   yes.disabled = problems.length > 0;
   show(stack, el("div", { class: "bar" }, no, yes));
+  const until = parseTime(action.until);
+  const stopClock = head && until !== null ? countdown(until, clock, yes) : () => undefined;
 
   const answer = await new Promise<{ ok: true; sig: Uint8Array } | { ok: false }>((resolve) => {
     no.addEventListener("click", () => {
@@ -134,8 +183,10 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
       })();
     });
   });
+  stopClock();
   if (answer.ok) stamp(answer.sig);
-  show(...(answer.ok ? [el("div", { class: "status", role: "status" }, el("strong", {}, "Approved"), `Your fingerprint signed exactly what was shown.${t.kind === "phone" ? " Keep this page open: the next request shows up here." : ""}`), stack] : [el("div", { class: "status", role: "status" }, el("strong", {}, "Refused"), `Nothing was run.${t.kind === "phone" ? " Keep this page open for the next request." : ""}`)]));
+  copies.hidden = false;
+  show(...(answer.ok ? [el("div", { class: "status ok", role: "status" }, el("strong", {}, "Approved"), `Your fingerprint signed exactly what was shown.${t.kind === "phone" ? " Keep this page open: the next request shows up here." : ""}`), stack] : [el("div", { class: "status no", role: "status" }, el("strong", {}, "Refused"), `Nothing was run.${t.kind === "phone" ? " Keep this page open for the next request." : ""}`)]));
   for (const bar of document.querySelectorAll(".bar, .why, .lift-hint")) bar.remove();
 }
 
@@ -151,9 +202,10 @@ async function enroll(t: Transport, msg: Extract<ToPage, { type: "enroll" }>): P
       el("div", { class: "box loud" }, el("span", { class: "label" }, "Site"), el("span", { class: "value" }, location.host)),
       el("p", { class: "note" }, "This makes a passkey on this device. After that, your fingerprint or face approves the requests your computer shows here. The passkey never leaves this device."),
       el("div", { class: "box quiet" }, el("span", { class: "label" }, "Computer"), el("span", { class: "value" }, msg.executor)),
+      button,
     ),
   );
-  show(stack, el("div", { class: "bar" }, button));
+  show(stack);
   await new Promise<void>((resolve) => {
     button.addEventListener("click", () => {
       button.disabled = true;

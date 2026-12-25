@@ -55,7 +55,7 @@ export const top = `<a class="skip" href="#main">Skip to the content</a>
 </header>`;
 
 export const foot = `<footer class="foot">
-  <p>Araxia is open source under the MIT license. The hackathon version is under the tag <code>hackrice-2026</code>. The demo keeps nothing for longer than an hour.</p>
+  <p>Araxia is open source under the MIT license. The hackathon version is under the tag <code>hackrice-2026</code>.</p>
 </footer>`;
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -79,16 +79,16 @@ export function recordedSection(rec, words) {
   </section>`;
 }
 
-/** One table row per vector file, with a download link and a link that opens it in the verifier. */
+/** One entry per vector file: its name, what it tests, the result, and links to download it or open it in the verifier. */
 export function vectorsTable(vectors) {
-  const rows = vectors
+  const items = vectors
     .map((v) => {
       const result = v.expect.ok ? "Accepted" : `Rejected on ${v.expect.fails.join(", ")}`;
       const open = Buffer.from(JSON.stringify(v.file)).toString("base64url");
-      return `<tr><th scope="row"><code>${esc(v.name)}</code></th><td>${esc(v.description)}</td><td>${esc(result)}</td><td><a href="/vectors/${v.dir}/${v.name}.json" download>Download<span class="visually-hidden"> ${esc(v.name)}</span></a><a href="/verify#${open}">Open in the verifier<span class="visually-hidden">: ${esc(v.name)}</span></a></td></tr>`;
+      return `<li><code>${esc(v.name)}</code><span class="what">${esc(v.description)}</span><span class="outcome">${esc(result)}</span><span class="links"><a href="/vectors/${v.dir}/${v.name}.json" download>Download<span class="visually-hidden"> ${esc(v.name)}</span></a><a href="/verify#${open}">Open in the verifier<span class="visually-hidden">: ${esc(v.name)}</span></a></span></li>`;
     })
     .join("");
-  return `<table class="vec"><thead><tr><th scope="col">Vector</th><th scope="col">What it tests</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Links</span></th></tr></thead><tbody>${rows}</tbody></table>
+  return `<ul class="vec">${items}</ul>
   <p><a href="/vectors/canonical.json" download>Download the RFC 8785 examples</a>, used to test the canonical form.</p>`;
 }
 

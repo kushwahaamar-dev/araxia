@@ -1,5 +1,18 @@
-.status { margin: 2rem 0.5rem; font-size: 1.15rem; }
-.status strong { display: block; font-size: 1.4rem; margin-bottom: 0.3rem; }
+.status { max-width: 34rem; margin: 1.5rem auto 0; padding: 0 0.75rem; font-size: 1.15rem; }
+.status strong { display: block; font-size: 1.6rem; margin-bottom: 0.3rem; }
+.status.ok strong { color: var(--good); }
+.status.no strong { color: var(--refuse); }
+.ask { margin: 0 0 0.9rem; }
+.headline .lead { margin: 0; font-size: 0.95rem; color: var(--print); }
+.headline .cmd { margin: 0.15rem 0 0; font-family: var(--typed); font-weight: 700; font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; }
+.headline .from { margin: 0.25rem 0 0; font-size: 0.85rem; color: var(--print); overflow-wrap: anywhere; }
+.clock { margin: 0.5rem 0 0; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.clock.late { color: var(--refuse); font-weight: 700; }
+.box.alert { border: 2px solid var(--refuse); }
+.box.alert .label { color: var(--refuse); font-weight: 700; }
+.fine { margin: 0.6rem 0 0; }
+.fine summary { font-size: 0.85rem; color: var(--print); cursor: pointer; padding: 0.3rem 0; }
+.sheet > .btn { width: 100%; margin-top: 0.8rem; }
 .copy-title { font-weight: 700; font-size: 0.85rem; color: var(--print); margin: 0 0 0.4rem; }
 .lift-hint { background: none; border: 0; font: inherit; font-size: 0.8rem; color: var(--print); text-decoration: underline; padding: 0.4rem 0; cursor: pointer; }
 .why { margin: 0.6rem 0 0; }

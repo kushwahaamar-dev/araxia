@@ -18,7 +18,7 @@ The bridge (`bridge/`) reads the band over Bluetooth and keeps track of when the
 
 The gate asks over a Unix socket on the same machine (`~/.araxia/band.sock`, folder mode 0700, socket mode 0600). The answer is a state and two durations. It contains no heart rate, and nothing leaves the computer. The gate treats anything other than READY as a refusal. It cannot use the band to approve anything.
 
-`python -m bridge.main --replay capture/hr_worn_4.jsonl` plays a recording instead of a band. Every answer in that mode says `"source":"recorded"`, and the gate refuses those unless `ARAXIA_ALLOW_RECORDED_PRESENCE=1` is set, which is meant for tests only.
+`python -m bridge.main --replay capture/hr_worn_4.jsonl` plays a recording instead of a band. Every answer in that mode says `"source":"recorded"`, and the gate refuses those unless `ARAXIA_ALLOW_RECORDED_PRESENCE=1` is set, which only the test build `dist/araxia-test.mjs` reads. The installed program ignores it.
 
 ## The measurements
 

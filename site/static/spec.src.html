@@ -12,9 +12,9 @@
 <!--top-->
 <main id="main" class="doc spec">
   <h1>The format</h1>
-  <p class="lede">Two pages: what gets signed, and what gets checked. The reference code is <code>packages/core</code>, which uses only WebCrypto and has no dependencies. The test vectors at the end are the shortest way to write a second implementation.</p>
+  <p class="lede">Two parts: what gets signed, and what gets checked. Test vectors follow. The reference code is <code>packages/core</code>, which uses only WebCrypto and has no dependencies. The test vectors at the end are the shortest way to write a second implementation.</p>
 
-  <h2 id="p1">Page one: what gets signed</h2>
+  <h2 id="p1">Part one: what gets signed</h2>
   <h3>The action</h3>
   <p>An action is a JSON object that holds everything the person is shown. Its common fields are <code>v</code> (always 2), <code>kind</code>, <code>for</code> (the id of the machine that will act), <code>nonce</code> (32 random bytes from that machine, base64url), <code>asked</code> and <code>until</code> (UTC times such as <code>2026-12-25T10:00:00Z</code>). There are no floating point numbers anywhere, and an unknown field makes the action unreadable.</p>
   <table>
@@ -28,9 +28,9 @@
   <h3>Canonical form and challenge</h3>
   <p>The action is written in the canonical form of RFC 8785: keys sorted, no spaces, numbers and strings in the one allowed spelling. The WebAuthn challenge is the SHA-256 of the text <code>araxia/approve/v2</code>, one zero byte, and the canonical action in UTF-8. The machine's fresh <code>nonce</code> sits inside the action, so the challenge is new for every request.</p>
   <h3>What the person sees</h3>
-  <p>A page shows every field, in an order the format fixes, and works out the challenge from the fields it shows. It does not take a hash from anyone. It will not offer the approve button when something cannot be shown plainly: an unknown kind, control or direction-changing characters (shown as <code>[U+202E]</code> and similar), letters from several alphabets mixed inside one word, an address with a user name in front of the host, or a secret placeholder that the list of secrets does not match.</p>
+  <p>A page shows every field, in an order the format fixes, and works out the challenge from the fields it shows. It does not take a hash from anyone. It will not offer the approve button when something cannot be shown plainly: an unknown kind, control or direction-changing characters (shown as <code>[U+202E]</code> and similar), letters from several alphabets mixed inside one word, a whole word written in Cyrillic or Greek letters that all look Latin, an address with a user name in front of the host, a backslash in an address, <code>.</code> or <code>..</code> path segments (which a client folds into a different path), or a secret placeholder that the list of secrets does not match.</p>
 
-  <h2 id="p2">Page two: what gets checked</h2>
+  <h2 id="p2">Part two: what gets checked</h2>
   <h3>The receipt</h3>
   <p>A receipt is the action together with the WebAuthn response: <code>credentialId</code>, <code>authenticatorData</code>, <code>clientDataJSON</code> and <code>signature</code>. It is written as canonical JSON, base64url encoded. There is exactly one correct spelling of a receipt, and a reader refuses all others. There is no signature from a server.</p>
   <h3>The checks, in order</h3>

@@ -69,9 +69,9 @@ export const FIELDS: Record<Kind, { title: string; fields: readonly FieldSpec[] 
     title: "Run a command",
     fields: [
       { key: "argv", label: "Command, one argument per line", loud: "loud", shape: "list", multiline: true, required: true },
+      { key: "dirty", label: "Files that differ from the commit", loud: "plain", shape: "list", empty: "None" },
       { key: "cwd", label: "In folder", loud: "plain", shape: "text", nonEmpty: true },
       { key: "commit", label: "Git commit", loud: "plain", shape: "text", pattern: COMMIT, empty: "none" },
-      { key: "dirty", label: "Files that differ from the commit", loud: "plain", shape: "list", empty: "None" },
       { key: "script", label: "Script the command would run", loud: "plain", shape: "text", empty: "none" },
       { key: "scriptSha256", label: "Script fingerprint", loud: "quiet", shape: "text", pattern: SHA256 },
     ],

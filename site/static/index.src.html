@@ -15,7 +15,7 @@
 <main id="main" class="home">
   <section class="hero" aria-labelledby="h1">
     <h1 id="h1">Your agent asks. Your fingerprint answers, for exactly that and nothing else.</h1>
-    <p class="lede" id="lede">You play the agent. It wants to pay Maple Power $42. Approve with your own fingerprint, then try to cheat the shop's till.</p>
+    <p class="lede" id="lede">You play the agent. It wants to pay Maple Power $42. Approve with your own fingerprint, then try to cheat the shop's till. It takes two touches: one makes a key for this visit, one approves.</p>
   </section>
 
   <section class="desk" id="form" aria-label="The approval form" data-try>
@@ -33,7 +33,7 @@
 
   <section class="answer" id="answer" aria-live="polite" aria-labelledby="h-answer" hidden>
     <div class="slip" id="slip">
-      <h2 id="h-answer">The till says</h2>
+      <h2 id="h-answer" tabindex="-1">The till says</h2>
       <p class="verdict" id="verdict"></p>
       <p class="why" id="why"></p>
       <details class="all"><summary>All the checks the till ran</summary><ol id="checks"></ol></details>
@@ -51,12 +51,13 @@
       <li><button type="button" data-cheat="late"><b>Let it run out</b><span>Wait for the minute to end, then hand it over.</span></button></li>
     </ul>
     <p><button type="button" class="real" data-cheat="real"><b>Pay the real thing</b><span>Hand it over as it is. It goes through, once.</span></button></p>
+    <p class="row"><button type="button" class="btn-link" id="again">Start over with a new key</button></p>
   </section>
 
   <section class="take" id="take" aria-labelledby="h-take" hidden>
     <h2 id="h-take">Take the receipt with you</h2>
     <p>The goldenrod copy is a receipt. It holds the action and your device's signature, with no account and no name. Anyone can check it later without asking us. The check runs in their browser.</p>
-    <p class="row"><a class="btn-link" id="dl" download="araxia-demo-receipt.json" href="#">Download the receipt</a> <a class="btn-link" id="check-it" href="/verify">Check it on the verify page</a> <button type="button" class="btn-link" id="again">Start over</button></p>
+    <p class="row"><a class="btn-link" id="dl" download="araxia-demo-receipt.json" href="#">Download the receipt</a> <a class="btn-link" id="check-it" href="/verify">Check it on the verify page</a></p>
   </section>
 
   <!--recorded-->

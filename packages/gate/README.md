@@ -109,7 +109,7 @@ There is no Web Push in this build. The phone page stays open and long-polls, an
 `araxia setup` shows these lines before adding them to `~/.claude/settings.json`:
 
 ```json
-{ "hooks": { "PreToolUse": [ { "matcher": "Bash|Read|Write|Edit|MultiEdit|NotebookEdit",
+{ "hooks": { "PreToolUse": [ { "matcher": "Bash|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit",
   "hooks": [ { "type": "command", "command": "<node>", "args": ["<home>/.araxia/bin/araxia.mjs", "hook"],
                "timeout": 900, "onFailure": "block" } ] } ] } }
 ```

@@ -23,7 +23,7 @@ npx -y file:$PWD/release/araxia.tgz setup
 node ~/.araxia/bin/araxia.mjs run -- git push origin main
 ```
 
-shows the command, the folder, the git commit and any changed files, waits for your touch, checks again that nothing changed, and runs it. With the hook installed, Claude Code's own `git push --force`, `npm publish`, `vercel deploy --prod` and a few others wait for you the same way. `araxia guard add "git push"` adds a rule.
+shows the command, the folder, the git commit and any changed files, waits for your touch, checks again that nothing changed, and runs it. With the hook installed, Claude Code's own `git push --force`, `npm publish`, `vercel deploy --prod` and a few others wait for you the same way. `araxia guard add "git push"` adds a rule. The hook also sees Claude Code's file tools, so it can keep the agent out of araxia's folder and out of the settings that load the hook.
 
 To try the idea without installing anything on your machine, run the site and open `http://localhost:42030`:
 

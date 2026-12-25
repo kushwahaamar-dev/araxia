@@ -191,7 +191,8 @@ async function offerHook(args: string[], bundle: string): Promise<void> {
     rl.close();
   }
   if (yes !== "yes") return say("No hook added.");
-  say(addHook(bundle) === "added" ? "Hook added. Start a new Claude Code session to load it." : "The hook was already there.");
+  const done = addHook(bundle);
+  say(done === "present" ? "The hook was already there." : `Hook ${done}. Start a new Claude Code session to load it.`);
 }
 
 async function setup(args: string[]): Promise<void> {

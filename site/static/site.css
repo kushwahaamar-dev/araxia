@@ -92,9 +92,9 @@ button:disabled { opacity: 0.45; cursor: progress; }
 .typed { display: block; width: 100%; font-family: var(--typed); font-size: 0.95rem; color: #1b1b22; background: transparent; border: 0; border-bottom: 1px dotted var(--line); padding: 0.2rem 0; resize: vertical; border-radius: 0; }
 select.typed { border: 0; border-bottom: 1px dotted var(--line); }
 .typed:focus-visible { outline: 2px solid var(--print); outline-offset: 2px; }
-.paper .btn-link { color: #1b1b22; border-color: #1b1b22; cursor: pointer; }
+.paper .btn-link { color: #1b1b22; border-color: #1b1b22; background: transparent; cursor: pointer; }
 .paper .go { max-width: none; justify-content: center; text-align: center; background: #14247a; }
-.result { margin-top: 1.6rem; }
+.result { margin-top: 1.6rem; overflow-wrap: anywhere; }
 .lines { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.45rem; font-size: 0.88rem; }
 .lines li { display: grid; grid-template-columns: 4.6rem 1fr; gap: 0.5rem; }
 .lines b { font-weight: 700; }
@@ -109,14 +109,19 @@ select.typed { border: 0; border-bottom: 1px dotted var(--line); }
 .prose ul { padding-left: 1.2rem; }
 .prose li { margin-bottom: 0.5rem; }
 .spec table, .recorded table { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 0.5rem 0 1rem; }
-.spec th, .spec td { text-align: left; border-top: 1px solid var(--rule); padding: 0.45rem 0.6rem 0.45rem 0; vertical-align: top; overflow-wrap: anywhere; }
+.spec th, .spec td { text-align: left; border-top: 1px solid var(--rule); padding: 0.45rem 0.6rem 0.45rem 0; vertical-align: top; overflow-wrap: break-word; }
 .spec thead th { font-weight: 600; color: var(--muted); border-top: 0; }
 .spec h2 { margin-top: 2.4rem; }
 .checks { padding-left: 1.2rem; }
 .checks li { margin-bottom: 0.35rem; }
 .checks b { font-family: var(--typed); font-weight: 700; font-size: 0.9em; margin-right: 0.3rem; }
-.vec td:last-child { white-space: nowrap; }
-.vec a { margin-right: 0.8rem; }
+.spec th[scope="row"] { white-space: nowrap; padding-right: 1rem; }
+.vec { list-style: none; padding: 0; margin: 1rem 0; border-top: 1px solid var(--rule); }
+.vec li { display: grid; gap: 0.15rem; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+.vec code { font-weight: 700; overflow-wrap: anywhere; }
+.vec .outcome { color: var(--muted); font-size: 0.9rem; }
+.vec .links { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.92rem; }
+@media (min-width: 52rem) { .vec li { grid-template-columns: 17rem 1fr; } .vec .what, .vec .outcome, .vec .links { grid-column: 2; } .vec code { grid-row: 1 / span 3; } }
 
 .band { max-width: 42rem; }
 .band section { margin-top: 2rem; }

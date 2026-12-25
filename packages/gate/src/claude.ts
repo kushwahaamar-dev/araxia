@@ -46,14 +46,17 @@ function load(): { data: Settings & Record<string, unknown>; text: string } {
 
 const isOurs = (e: { hooks?: { args?: string[] }[] }): boolean => (e.hooks ?? []).some((h) => (h.args ?? []).some((a) => a.endsWith("araxia.mjs")) && (h.args ?? []).includes("hook"));
 
-export function addHook(bundle: string): "added" | "present" {
+export function addHook(bundle: string): "added" | "updated" | "present" {
   const { data } = load();
   const list = (data.hooks ??= {}).PreToolUse ??= [];
-  if (list.some(isOurs)) return "present";
-  list.push(hookEntry(bundle));
+  const ours = list.find(isOurs);
+  if (ours?.matcher === HOOK_MATCHER) return "present";
+  // an older install watched fewer tools
+  if (ours) ours.matcher = HOOK_MATCHER;
+  else list.push(hookEntry(bundle));
   mkdirSync(join(process.env.HOME ?? "", ".claude"), { recursive: true });
   writeFileAtomic(settingsFile(), JSON.stringify(data, null, 2) + "\n");
-  return "added";
+  return ours ? "updated" : "added";
 }
 
 export function removeHook(): boolean {

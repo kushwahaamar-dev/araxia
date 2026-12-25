@@ -52,7 +52,7 @@ with sync_playwright() as p:
     check("npx from an empty folder says not set up", "Not set up" in r.stdout + r.stderr, r.stderr[-300:])
     check("and leaves nothing behind", [x.name for x in empty.iterdir()] == [])
 
-    s = Araxia(["setup", "--port", str(LOCAL_PORT), "--hook", "yes"], env, cwd=empty)
+    s = Araxia(["setup", "--port", str(LOCAL_PORT), "--hook", "yes"], env, cwd=empty, tty=True)
     laptop.goto(s.link()); laptop.get_by_role("button", name="Create the key on this device").click(); laptop.get_by_text("Paired").wait_for()
     laptop.goto("about:blank"); laptop.goto(s.link()); btn(laptop).click(); laptop.get_by_text("Approved").wait_for()
     code, out, err = s.finish(); print(err[-900:])
@@ -66,7 +66,7 @@ with sync_playwright() as p:
     check("guard add git push", code == 0, err)
     g = Araxia(["guard", "list"], env, cwd=work); code, out, err = g.finish(); check("git push is listed", "git push" in out + err, out + err)
 
-    pair = Araxia(["pair", "--site", SITE], env, cwd=work)
+    pair = Araxia(["pair", "--site", SITE], env, cwd=work, tty=True)
     approve_local(pair)
     phone.goto(pair.link())
     phone.get_by_role("button", name="Create the key on this device").click()

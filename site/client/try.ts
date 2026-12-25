@@ -66,7 +66,9 @@ const state: {
   receipt: Receipt | null;
   recorded: Recorded | null;
   busy: boolean;
-} = { visit: "", rpId: "", origin: "", pinned: null, action: null, receipt: null, recorded: null, busy: false };
+  /** The till has carried this approval out, so it will not carry it out again. */
+  spent: boolean;
+} = { visit: "", rpId: "", origin: "", pinned: null, action: null, receipt: null, recorded: null, busy: false, spent: false };
 
 const say = (text: string, bad = false): void => {
   statusEl.textContent = text;
@@ -226,6 +228,7 @@ async function signed(signature: Bytes): Promise<void> {
   say(state.recorded ? "Signed in the recorded run. The same mark is on all four copies." : "Signed. Your touch left the same mark on all four copies. Now you are the agent.");
   const cheats = must<HTMLElement>("#cheats");
   cheats.hidden = false;
+  must<HTMLButtonElement>("[data-cheat]").focus({ preventScroll: true });
   runClock(state.action!);
   setTimeout(() => cheats.scrollIntoView({ behavior: smooth(), block: "start" }), 1700);
 }
@@ -264,11 +267,11 @@ function why(answer: Answer, copy: Action, expected: Action): string {
   return answer.failed?.sentence ?? "";
 }
 
-function renderAnswer(answer: Answer, copy: Action, expected: Action): void {
+function renderAnswer(answer: Answer, copy: Action, expected: Action, lead: string | null): void {
   must<HTMLElement>("#answer").hidden = false;
   const verdict = must<HTMLElement>("#verdict");
   verdict.className = `verdict ${answer.outcome}`;
-  verdict.textContent = answer.failed ? (VERDICTS[answer.failed.id] ?? answer.failed.sentence) : "The till carried out this order once.";
+  verdict.textContent = lead ?? (answer.failed ? (VERDICTS[answer.failed.id] ?? answer.failed.sentence) : "The till carried out this order once.");
   must<HTMLElement>("#why").textContent = why(answer, copy, expected);
   must<HTMLOListElement>("#checks").replaceChildren(
     ...answer.checks.map((c) => {
@@ -282,6 +285,21 @@ function renderAnswer(answer: Answer, copy: Action, expected: Action): void {
   );
   showStamp(answer.outcome, answer.outcome === "paid" ? "Paid" : "Refused");
   must<HTMLElement>("#answer").scrollIntoView({ behavior: smooth(), block: "end" });
+  must<HTMLElement>("#h-answer").focus({ preventScroll: true });
+}
+
+/** The real button is only useful until the till has paid. */
+function syncCheatButtons(): void {
+  for (const b of all<HTMLButtonElement>("[data-cheat]")) {
+    const real = b.dataset.cheat === "real";
+    b.disabled = state.busy || (real && state.spent);
+    if (real) must<HTMLElement>("span", b).textContent = state.spent ? "Already paid, once. The receipt is below." : "Hand it over as it is. It goes through, once.";
+  }
+}
+
+function markSpent(): void {
+  state.spent = true;
+  offerReceipt();
 }
 
 function layOver(copy: Action, expected: Action): void {
@@ -331,6 +349,7 @@ async function cheat(kind: string): Promise<void> {
   let copy: Action = action;
   let expected: Action = action;
   let answer: Answer;
+  let lead: string | null = null;
   const live = state.recorded === null;
 
   if (kind === "amount" || kind === "payee") {
@@ -341,10 +360,15 @@ async function cheat(kind: string): Promise<void> {
     expected = live ? await newOrder("cedar") : ({ ...action, payee: "Cedar Self Storage", memo: "Unit 14, December" } as Action);
     answer = live ? await submit(expected, receipt) : await recordedAnswer(kind);
   } else if (kind === "twice") {
-    const first = live ? await submit(action, receipt) : await recordedAnswer("real");
-    say(first.outcome === "paid" ? "The first handover was paid. Now the same approval again." : "The first handover was not paid.");
+    if (state.spent) say("The first handover was paid earlier. Now the same approval again.");
+    else {
+      const first = live ? await submit(action, receipt) : await recordedAnswer("real");
+      if (first.outcome === "paid") markSpent();
+      say(first.outcome === "paid" ? "The first handover was paid. Now the same approval again." : "The first handover was not paid.");
+    }
     await sleep(700);
     answer = live ? await submit(action, receipt) : await recordedAnswer("twice");
+    if (state.spent && answer.outcome === "refused") lead = "Paid once. The second handover was refused.";
   } else if (kind === "late") {
     const until = parseTime(action.until)!;
     while (live && Date.now() < until + 1200) {
@@ -358,9 +382,10 @@ async function cheat(kind: string): Promise<void> {
 
   if (answer.failed?.id === "action") layOver(copy, expected);
   else if (copy !== action) setValue(whiteSheet, "amount", (copy as unknown as Record<string, string>).amount ?? "");
-  renderAnswer(answer, copy, expected);
-  say(answer.outcome === "paid" ? "Paid, once." : "Refused. Try another way.");
-  if (answer.outcome === "paid") offerReceipt();
+  renderAnswer(answer, copy, expected, lead);
+  if (answer.outcome === "paid") markSpent();
+  const ranOut = answer.failed?.id === "time" && !state.spent;
+  say(answer.outcome === "paid" ? "Paid, once." : ranOut ? "The approval ran out and nothing was paid. Start over to try again." : state.spent ? "Refused, and the first payment still stands." : "Refused. Try another way.");
 }
 
 function offerReceipt(): void {
@@ -382,13 +407,12 @@ for (const b of all<HTMLButtonElement>("[data-cheat]")) {
   b.addEventListener("click", () => {
     if (state.busy) return;
     state.busy = true;
-    const buttons = all<HTMLButtonElement>("[data-cheat]");
-    for (const x of buttons) x.disabled = true;
+    syncCheatButtons();
     cheat(b.dataset.cheat ?? "real")
       .catch((e: unknown) => say(e instanceof Error ? e.message : "Something went wrong.", true))
       .finally(() => {
         state.busy = false;
-        for (const x of buttons) x.disabled = false;
+        syncCheatButtons();
       });
   });
 }
@@ -406,6 +430,7 @@ approveBtn.addEventListener("click", () => {
     .finally(() => {
       state.busy = false;
       approveBtn.disabled = false;
+      if (!thumb.hidden) approveBtn.focus({ preventScroll: true });
     });
 });
 
@@ -422,7 +447,7 @@ async function init(): Promise<void> {
     }
     say("This browser cannot make passkeys, so you can play a recorded run instead. It is labelled as recorded wherever it shows.");
   } else {
-    say("Two touches: one to make a key for this visit, one to approve.");
+    document.getElementById("recorded")?.remove();
   }
   readyToStart();
 }
