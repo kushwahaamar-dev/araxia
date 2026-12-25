@@ -53,32 +53,7 @@ model, not a biometric fingerprint.
 A naive "packets are arriving, therefore a human is wearing it" check is
 defeated by a band lying on a desk. Presence must be defined by variation.
 
-## Frozen thresholds for the Araxia bridge
+## Presence rule
 
-Derived from the captures above; all margins are against the worst worn case
-(21 s identical) versus the off-wrist case (167 s and still frozen).
-
-- `READY`: connected, and at least 2 distinct BPM values observed within the
-  last 30 s, and last packet age < 3 s.
-- `WARMING`: connected but READY condition not yet met (covers the ~21 s stale
-  carry-over after re-wear and the settle period after connect).
-- `STALE`: last packet age >= 3 s, or the same BPM value for >= 8 s
-  (just above the longest worn identical run we measured; off-wrist freezes
-  forever, so this is what makes unwrap → handoff feel fast).
-  STALE can only deny or step up to passkey re-verification; it never
-  approves at AAL3.
-- `DISCONNECTED`: no packet for >= 10 s or link lost.
-- Plausibility bounds: 30 <= bpm <= 220. Anything else is treated as STALE.
-- Presence is checked at approval time and again immediately before
-  execution; both must be READY for AAL3.
-
-## What this means for the "identity from heart rhythm" claim
-
-Available features per user, over a session: BPM level (robust mean/MAD),
-short-horizon variability (rate of change per 2 s step, plateau lengths),
-and response shape to a prompt (how fast BPM moves after a stimulus). These
-are enough for an adaptive continuity model that flags "this does not look
-like the enrolled wearer's recent pattern" and forces step-up. They are not
-enough to identify a person among many, and the packets carry nothing that
-would make that possible. The pitch must say "continuity of the same wearer
-since passkey verification", never "your heartbeat is your password".
+The rule that came from these captures, the measurements behind its limit and what it cannot
+stop are in `docs/band.md`. The first version used 8 seconds; the current limit is 15.

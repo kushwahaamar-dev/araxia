@@ -78,6 +78,7 @@ class Capture:
     first_ready_s: float
     off_after_s: dict[int, float | None]  # first FLAT, seconds after the last value change
     runs: list[Run]
+    frozen_tail_s: float  # from the last value change to the end of the capture
 
 
 def run_capture(name: str) -> Capture:
@@ -110,6 +111,7 @@ def run_capture(name: str) -> Capture:
         first_ready_s=first_ready,
         off_after_s=off_after,
         runs=runs,
+        frozen_tail_s=t[-1] - last_change,
     )
 
 
@@ -133,6 +135,9 @@ def air_tables() -> list[str]:
         after = off.off_after_s[limit]
         lines.append(f"| {limit} | {flagged:.1f} | {'never' if after is None else f'{after:.1f}'} |")
     lines += [
+        "",
+        f"After its last value change the taken-off capture repeats one number for {off.frozen_tail_s:.0f} s, "
+        "until the capture ends.",
         "",
         f"With the {FLAT_LIMIT_S:.0f} s limit the worn capture first reads READY {worn.first_ready_s:.1f} s "
         f"after its first packet, and the put-back-on capture {rewear.first_ready_s:.1f} s after its first.",

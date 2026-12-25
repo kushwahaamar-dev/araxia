@@ -15,6 +15,7 @@ pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.ruff]
+extend-exclude = ["packages", "node_modules"]
 line-length = 120
 target-version = "py312"
 
