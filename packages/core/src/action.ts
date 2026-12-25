@@ -100,8 +100,8 @@ export const FIELDS: Record<Kind, { title: string; fields: readonly FieldSpec[] 
 const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 
 export const COMMON_FIELDS: readonly FieldSpec[] = [
-  { key: "asked", label: "Asked at", loud: "plain", shape: "time" },
-  { key: "until", label: "Valid until", loud: "plain", shape: "time" },
+  { key: "asked", label: "Asked at", loud: "quiet", shape: "time" },
+  { key: "until", label: "Valid until", loud: "quiet", shape: "time" },
   { key: "for", label: "Executor", loud: "quiet", shape: "text", pattern: /^[A-Za-z0-9_-]{8,64}$/ },
   { key: "nonce", label: "Single-use number", loud: "quiet", shape: "text", pattern: /^[A-Za-z0-9_-]{43}$/ },
 ];

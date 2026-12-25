@@ -51,7 +51,6 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 const press = must<HTMLElement>("#press");
 const statusEl = must<HTMLElement>("#status");
 const approveBtn = must<HTMLButtonElement>("[data-approve]");
-const thumb = must<HTMLElement>("#thumb");
 const stamp = must<HTMLElement>("#stamp");
 const sheets = all<HTMLElement>(".sheet", press);
 const whiteSheet = must<HTMLElement>("#sheet-white");
@@ -155,15 +154,16 @@ function runClock(action: Action): void {
 }
 
 function setButton(label: string, small: string, enabled = true): void {
-  thumb.hidden = false;
+  approveBtn.hidden = false;
   approveBtn.disabled = !enabled;
+  approveBtn.dataset.stage = stage;
   approveBtn.replaceChildren(label, Object.assign(document.createElement("small"), { textContent: small }));
 }
 
 let stage: "start" | "approve" | "again" = "start";
 function readyToStart(): void {
   stage = "start";
-  setButton("Start: make a key", state.recorded ? "Plays a recorded run. This browser cannot make passkeys." : "Your device makes a key for this visit.");
+  setButton("Make a key", state.recorded ? "Step 1 of 2. Plays a recorded run, because this browser cannot make passkeys." : "Step 1 of 2. Your device makes a key for this visit.");
 }
 function readyToAsk(): void {
   stage = "again";
@@ -183,7 +183,7 @@ async function showOrder(): Promise<void> {
   runClock(action);
   stage = "approve";
   say("Read the form. Then touch to approve exactly this.");
-  setButton("Approve with your fingerprint", "Or your face, or your screen lock.");
+  setButton("Approve with your fingerprint", "Step 2 of 2. Or your face, or your screen lock.");
 }
 
 async function begin(): Promise<void> {
@@ -223,7 +223,8 @@ async function approve(): Promise<void> {
 
 async function signed(signature: Bytes): Promise<void> {
   clearInterval(ticker);
-  thumb.hidden = true;
+  // the bar stays so the messages that follow are on screen, but the button has done its job
+  approveBtn.hidden = true;
   await drawMark(signature);
   say(state.recorded ? "Signed in the recorded run. The same mark is on all four copies." : "Signed. Your touch left the same mark on all four copies. Now you are the agent.");
   const cheats = must<HTMLElement>("#cheats");
@@ -430,7 +431,7 @@ approveBtn.addEventListener("click", () => {
     .finally(() => {
       state.busy = false;
       approveBtn.disabled = false;
-      if (!thumb.hidden) approveBtn.focus({ preventScroll: true });
+      if (!approveBtn.hidden) approveBtn.focus({ preventScroll: true });
     });
 });
 

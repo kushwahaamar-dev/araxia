@@ -30,6 +30,12 @@ export interface Config {
 
 export const DEFAULT_PORT = 42030;
 
+/** How to start this very program again, for messages: it may have come from npx, so `araxia` need not be on PATH. */
+export function invocation(): string {
+  const file = process.argv[1];
+  return file ? `node ${file}` : "araxia";
+}
+
 export const DEFAULT_GUARD = [
   "vercel deploy --prod",
   "vercel --prod",
@@ -92,7 +98,7 @@ export function loadConfig(dir = stateDir()): Config | null {
 
 export function requireConfig(dir = stateDir()): Config {
   const c = loadConfig(dir);
-  if (!c) throw new StateError("araxia is not set up on this machine. Run: araxia setup");
+  if (!c) throw new StateError(`araxia is not set up on this machine. Run: ${invocation()} setup`);
   return c;
 }
 

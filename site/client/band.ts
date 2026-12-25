@@ -99,13 +99,14 @@ function drawRecording(): void {
     svg.append(el("rect", { class: run.state.toLowerCase(), x: x(run.from), y: sy, width: Math.max(1, w - 1), height: 24 }));
     if (w > 46) svg.append(el("text", { class: "strip-label", x: x(run.from) + 6, y: sy + 16 }, run.state));
   }
-  svg.append(el("text", { class: "muted", x: 4, y: sy - 5 }, "What the detector says"));
   for (let t = 0; t <= tMax; t += tMax > 150 ? 30 : 15) {
     svg.append(el("text", { class: "muted", x: x(t), y: 236, "text-anchor": "middle" }, `${t} s`));
   }
 
   const i = state.at;
   svg.append(el("line", { class: "cursor", x1: x(r.t[i]!), x2: x(r.t[i]!), y1: top - 6, y2: sy + 30 }), el("circle", { class: "dot", cx: x(r.t[i]!), cy: y(r.bpm[i]!), r: 5 }));
+  // drawn after the cursor line so the line does not run through it
+  svg.append(el("text", { class: "muted", x: 4, y: sy - 5 }, "What the detector says"));
   $("cap1").textContent = summaryText(r);
   svg.setAttribute("aria-label", summaryText(r));
   readout(r);

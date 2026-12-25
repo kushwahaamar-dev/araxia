@@ -5,7 +5,7 @@ import { approve, commonFields } from "./ask.js";
 import { saveTicket } from "./carry.js";
 import { inspect } from "./guard.js";
 import { planRun, PlanError, resolveProgram } from "./plan.js";
-import { loadConfig, stateDir } from "./state.js";
+import { invocation, loadConfig, stateDir } from "./state.js";
 import { say } from "./terminal.js";
 
 interface HookInput {
@@ -77,7 +77,7 @@ export async function handleHook(stdin: string, selfPath: string): Promise<HookR
   const command = typeof toolInput.command === "string" ? toolInput.command : null;
   if (command === null) return tool === "Bash" ? decision("deny", "The Bash call has no command text, so araxia could not read it.") : { output: null };
   const cfg = loadConfig();
-  if (!cfg) return decision("deny", "araxia is not set up on this machine, so it blocked the call. Run: araxia setup");
+  if (!cfg) return decision("deny", `araxia is not set up on this machine, so it blocked the call. Run: ${invocation()} setup`);
   const cwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
 
   const verdict = inspect(command, { rules: cfg.guard, cwd, pathVar: process.env.PATH, stateDir: home });

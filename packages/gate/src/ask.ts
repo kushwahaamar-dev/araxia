@@ -21,7 +21,7 @@ import { withAskLock } from "./lock.js";
 import { startLocal } from "./local.js";
 import { pageHash } from "./page.js";
 import { openInBrowser, renderAction, renderQr, say, summarize } from "./terminal.js";
-import { appendLog, loadRefusals, saveRefusals, stateDir, updateConfig, type Config, type PinnedEntry } from "./state.js";
+import { appendLog, invocation, loadRefusals, saveRefusals, stateDir, updateConfig, type Config, type PinnedEntry } from "./state.js";
 
 export const TTL_SECONDS = 300;
 const PAUSE_MS = 5 * 60 * 1000;
@@ -106,7 +106,7 @@ export async function approve(build: () => Action, cfg: Config, opts: { via?: "l
     return { ok: false, why: "paused", sentence: `Asking is paused until ${until} UTC, because the last two requests were refused. Do not ask again until then.` };
   }
   const entry = chooseEntry(cfg, opts.via);
-  if (!entry) return { ok: false, why: "unavailable", sentence: "No key is paired for that way of approving. Run araxia setup or araxia pair." };
+  if (!entry) return { ok: false, why: "unavailable", sentence: `No key is paired for that way of approving. Run ${invocation()} setup or ${invocation()} pair.` };
 
   const result = await withAskLock(home, TTL_SECONDS * 1000 * 2, (TTL_SECONDS + 120) * 1000, async (): Promise<Outcome> => {
     const action = build();

@@ -51,7 +51,7 @@
     <ul>
       <li>A replayed pulse and a made-up pulse both read READY. The check asks whether the number moves, not whether it is a heartbeat.</li>
       <li>Someone else wearing the band reads READY too. Nothing in a heart-rate number says who wears it.</li>
-      <li>A hand-over shorter than the limit is never noticed.</li>
+      <li>If someone wears the band again for less than the limit, the check does not see it.</li>
       <li>We have one Air wearer and did not record the moment of removal, so the wait after removal is measured from the last change in the number. The true wait is somewhat shorter.</li>
     </ul>
     <p>Heart data stays on the machine the band is paired to. The gate asks a local socket for a state and two durations, never a number. The full write-up and the raw captures are in the <a href="https://github.com/kushwahaamar-dev/araxia/blob/v2/docs/band.md">repository</a>.</p>

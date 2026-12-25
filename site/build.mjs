@@ -55,13 +55,14 @@ for (const dir of ["good", "bad"]) {
     vectors.push({ dir, name: f.replace(".json", ""), description: file.description, expect: file.expect, file });
   }
 }
+const sample = `/verify#${Buffer.from(JSON.stringify(vectors.find((v) => v.dir === "good").file)).toString("base64url")}`;
 for (const name of await readdir(at("static"))) {
   if (!name.endsWith(".src.html")) continue;
   await rm(at("public", name));
   const html = await readFile(at("static", name), "utf8");
   await writeFile(
     at("public", name.replace(".src", "")),
-    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--recorded-->", recorded).replace("<!--vectors-->", vectorsTable(vectors)).replace("<!--limits-->", limitsTable(band.others.limits)),
+    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--recorded-->", recorded).replace("<!--vectors-->", vectorsTable(vectors)).replace("<!--sample-->", sample).replace("<!--limits-->", limitsTable(band.others.limits)),
   );
 }
 const fonts = at("..", "packages", "form", "fonts");

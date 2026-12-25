@@ -1,5 +1,6 @@
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { createServer } from "node:net";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresStore } from "../server/pgstore.js";
@@ -7,12 +8,23 @@ import type { Store } from "../server/store.js";
 
 // The same SQL again, through the real pg driver and a pool of connections over a socket,
 // so that parameter types and result types are the driver's and not PGlite's own.
-const PORT = 42036;
+/** A free port, so a server from another session on a fixed one cannot fail this test. */
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address() as { port: number };
+      probe.close(() => resolve(port));
+    });
+  });
+let PORT = 0;
 let server: PGLiteSocketServer;
 let pool: pg.Pool;
 let store: Store;
 
 beforeAll(async () => {
+  PORT = await freePort();
   const db = await PGlite.create();
   server = new PGLiteSocketServer({ db, port: PORT, host: "127.0.0.1", maxConnections: 8 });
   await server.start();

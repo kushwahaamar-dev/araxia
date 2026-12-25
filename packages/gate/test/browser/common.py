@@ -19,7 +19,7 @@ SCRATCH = Path(os.environ.get("ARAXIA_SCRATCH", tempfile.gettempdir()))
 def scratch_env(name):
     home = Path(tempfile.mkdtemp(prefix=f"araxia-{name}-", dir=SCRATCH))
     env = {k: v for k, v in os.environ.items() if not k.startswith(("ARAXIA_", "CLAUDE"))}
-    env.update(HOME=str(home), ARAXIA_HOME=str(home / ".araxia"), ARAXIA_OPEN="never", ARAXIA_ALLOW_NO_TTY="1")
+    env.update(npm_config_update_notifier="false", HOME=str(home), ARAXIA_HOME=str(home / ".araxia"), ARAXIA_OPEN="never", ARAXIA_ALLOW_NO_TTY="1")
     return home, env
 
 

@@ -61,13 +61,16 @@ el<HTMLInputElement>("file").addEventListener("change", (e) => {
   });
 });
 
-if (location.hash.length > 1) {
+function loadFromHash(): void {
+  if (location.hash.length <= 1) return;
   try {
     load(new TextDecoder().decode(fromB64u(location.hash.slice(1))));
   } catch {
     /* an unreadable fragment is ignored; the visitor can paste instead */
   }
 }
+loadFromHash();
+window.addEventListener("hashchange", loadFromHash);
 
 const LABELS: Record<(typeof CHECK_IDS)[number], string> = {
   format: "Format",

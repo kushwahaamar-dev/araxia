@@ -67,6 +67,7 @@ button:disabled { opacity: 0.45; cursor: progress; }
 .btn-link:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 
 .prose { padding-bottom: 0; }
+.doc .prose { max-width: none; margin-left: 0; margin-right: 0; }
 .prose p { color: var(--ink); }
 .recorded table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
 .recorded th, .recorded td { text-align: left; border-top: 1px solid var(--rule); padding: 0.45rem 0.5rem 0.45rem 0; vertical-align: top; }
@@ -148,6 +149,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 2.5r
 .chart .warming { fill: #6b6b72; }
 .chart .false-flat { fill: #b0121f; fill-opacity: 0.16; }
 .chart .strip-label { fill: #fff; font-weight: 700; font-size: 11px; }
+.chart text { paint-order: stroke; stroke: var(--desk); stroke-width: 4px; stroke-linejoin: round; }
+.chart text.strip-label { stroke: none; }
 .chart .mark-line { stroke: var(--muted); stroke-width: 1; }
 .chart .pt { fill: var(--desk); stroke: var(--ink); stroke-width: 2; cursor: pointer; }
 .chart .pt:hover, .chart .pt:focus-visible, .chart .pt.on { fill: var(--accent); outline: none; stroke: var(--ink); }
@@ -175,9 +178,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 2.5r
   body.page { padding-bottom: 2rem; }
   .home { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 40rem); column-gap: 4.5rem; justify-content: center; align-items: start; }
   .home .hero { grid-column: 1; margin: 0; padding-top: 1.2rem; }
-  .home .desk { grid-column: 2; grid-row: 1 / 6; }
+  .home { grid-auto-flow: row dense; }
+  .home .desk { grid-column: 2; grid-row: 1 / span 12; }
   @media (min-height: 880px) { .home .desk { position: sticky; top: 0.6rem; } }
   .home .answer, .home .cheats, .home .take { grid-column: 1; margin: 1.6rem 0 0; max-width: none; }
-  .home .recorded, .home .prose { grid-column: 1 / -1; width: 100%; max-width: 40rem; margin-left: auto; margin-right: auto; }
-  .top, .foot { max-width: 71.5rem; }
+  .home .prose { grid-column: 1; max-width: none; margin: 2rem 0 0; }
+  .home .recorded { grid-column: 1 / -1; width: 100%; max-width: 40rem; margin-left: 0; }
+  .top, .foot { max-width: 71.5rem; padding-left: 0; padding-right: 0; }
+  .hero { padding-left: 0; padding-right: 0; }
 }

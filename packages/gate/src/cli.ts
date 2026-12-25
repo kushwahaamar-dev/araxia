@@ -24,6 +24,7 @@ import {
   ticketFile,
   unfinishedClaims,
   updateConfig,
+  invocation,
   type Config,
 } from "./state.js";
 import { renderAction, say } from "./terminal.js";
@@ -200,11 +201,11 @@ async function setup(args: string[]): Promise<void> {
   requireTty("Setup");
   const home = ensureState();
   const existing = loadConfig();
-  if (existing && existing.keys.length > 0) return fail("This machine is already set up. To add a phone run: araxia pair --site <https://...>");
+  if (existing && existing.keys.length > 0) return fail(`This machine is already set up. To add a phone run: ${invocation()} pair --site <https://...>`);
   const cfg = existing ?? defaultConfig();
   const port = flag(args, "--port");
   if (port !== undefined) cfg.port = Number(port);
-  say(`Setting up in ${home}. The approval page's SHA-256 is ${pageHash()}.`);
+  say(`Setting up in ${home}.`);
   saveConfig(cfg, home);
   const entry = await enrollKey(cfg, "local").catch((e: unknown) => fail(`Pairing failed: ${e instanceof Error ? e.message : "error"}`));
   cfg.keys.push(entry);
@@ -235,7 +236,7 @@ async function pair(args: string[]): Promise<void> {
   requireTty("Pairing");
   const cfg = requireConfig();
   const site = flag(args, "--site") ?? cfg.site;
-  if (!site) return fail("Say where the phone page lives: araxia pair --site https://your-site");
+  if (!site) return fail(`Say where the phone page lives: ${invocation()} pair --site https://your-site`);
   const u = new URL(site);
   if (u.protocol !== "https:" && u.hostname !== "localhost") return fail("A phone passkey needs an https address.");
   await confirmSelf(cfg, ["pair", u.origin]);
@@ -356,7 +357,7 @@ async function guard(args: string[]): Promise<void> {
 
 async function forget(args: string[]): Promise<void> {
   requireTty("Forgetting");
-  if (!args.includes("--yes")) return fail("This deletes every pinned key, secret and log in the araxia folder. Run: araxia forget --yes");
+  if (!args.includes("--yes")) return fail(`This deletes every pinned key, secret and log in the araxia folder. Run: ${invocation()} forget --yes`);
   const cfg = loadConfig();
   if (cfg) await confirmSelf(cfg, ["forget"]);
   say(removeHook() ? "Removed the Claude Code hook." : "No Claude Code hook was installed by araxia.");
@@ -386,7 +387,7 @@ async function main(): Promise<void> {
         const c = loadConfig();
         const broken = hookProblem();
         if (broken) say(broken);
-        return say(c ? `Set up. Executor ${c.executor}. Keys: ${c.keys.map((k) => `${k.via} (${k.key.alg})`).join(", ") || "none"}. Presence: ${c.presence}. Port ${c.port}. Site: ${c.site ?? "none"}.` : "Not set up. Run: araxia setup");
+        return say(c ? `Set up. Executor ${c.executor}. Keys: ${c.keys.map((k) => `${k.via} (${k.key.alg})`).join(", ") || "none"}. Presence: ${c.presence}. Port ${c.port}. Site: ${c.site ?? "none"}.` : `Not set up. Run: ${invocation()} setup`);
       }
       case "hook": {
         let out: object | null;

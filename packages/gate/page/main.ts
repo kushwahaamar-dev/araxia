@@ -53,7 +53,9 @@ function headline(action: Action): HTMLElement | null {
       return el("div", { class: "headline" }, el("p", { class: "lead" }, what), el("p", { class: "cmd" }, ...plain(action.argv.map(shellWord).join(" "))));
     }
     const shown = [prog.slice(prog.lastIndexOf("/") + 1), ...rest].map(shellWord).join(" ");
-    const from = prog.includes("/") ? [el("p", { class: "from" }, "Program: ", ...plain(prog))] : [];
+    // the full path is in the argument list below; it is repeated here only when the program is not in a usual place
+    const usual = /^\/(usr\/local\/bin|usr\/bin|bin|opt\/homebrew\/bin)\/[^/]+$/.test(prog);
+    const from = prog.includes("/") && !usual ? [el("p", { class: "from" }, "Program: ", ...plain(prog))] : [];
     return el("div", { class: "headline" }, el("p", { class: "lead" }, "Your agent wants to run"), el("p", { class: "cmd" }, ...plain(shown)), ...from);
   }
   if (action.kind === "request") return el("div", { class: "headline" }, el("p", { class: "lead" }, "Your agent wants to send"), el("p", { class: "cmd" }, ...plain(`${action.method} ${action.url}`)));
@@ -79,7 +81,9 @@ function boxFor(row: Row, action: Action, carbon: boolean): HTMLElement {
   const raw = (action as unknown as Record<string, unknown>)[row.key];
   const items = Array.isArray(raw) && raw.length > 0;
   const alert = row.key === "dirty" && items;
-  const box = el("div", { class: `box ${row.loud === "plain" ? "" : row.loud} ${alert ? "alert" : ""}`.trim() });
+  // what a script would run is the part of a deploy that matters most, so it is drawn larger than the other plain boxes
+  const mid = row.key === "script" && row.lines[0] !== "none";
+  const box = el("div", { class: `box ${row.loud === "plain" ? "" : row.loud} ${alert ? "alert" : ""} ${mid ? "mid" : ""}`.trim() });
   box.append(el("span", { class: "label" }, row.label));
   const value = el("span", { class: carbon ? "value carbon" : "value" });
   row.lines.forEach((line) => {
@@ -89,6 +93,30 @@ function boxFor(row: Row, action: Action, carbon: boolean): HTMLElement {
   });
   box.append(value);
   return box;
+}
+
+const isSelf = (action: Action): boolean => action.kind === "run" && action.argv[0] === "araxia";
+
+/**
+ * The order and weight of the boxes on the approval page. A script the command would run and the files that differ
+ * come straight after the headline, because they decide what really executes. A question about araxia itself has no
+ * folder, commit or script to speak of, so those go to the fine print.
+ */
+function arrange(all: Row[], action: Action): Row[] {
+  if (action.kind !== "run") return all;
+  if (isSelf(action)) return all.map((r) => (["argv", "dirty", "commit", "script", "cwd"].includes(r.key) ? { ...r, loud: "quiet" as const } : r));
+  const [kind, ...rows] = all as [Row, ...Row[]];
+  const byKey = (k: string): Row[] => rows.filter((r) => r.key === k);
+  const hasScript = action.script !== "none";
+  const front = [...(hasScript ? byKey("script") : []), ...(action.dirty.length > 0 ? byKey("dirty") : [])];
+  const taken = new Set(front.map((r) => r.key));
+  return [kind, ...front, ...rows.filter((r) => !taken.has(r.key))];
+}
+
+/** A path that starts at the folder the command runs in is written from there, so the line that matters is not buried in a prefix. */
+function nearer(row: Row, action: Action): Row {
+  if (action.kind !== "run" || row.key !== "script") return row;
+  return { ...row, lines: row.lines.map((l) => (l.startsWith(`${action.cwd}/`) ? `./${l.slice(action.cwd.length + 1)}` : l)) };
 }
 
 function sheet(title: string, rows: Row[], action: Action, cls: string, carbon: boolean): HTMLElement {
@@ -114,9 +142,10 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
     const until = parseTime(action.until);
     if (until !== null && nowMs() > until) problems.push({ field: "until", sentence: "This request has already expired." });
   }
-  const rows = problems.length === 0 ? describe(action) : [];
+  const rows = problems.length === 0 ? arrange(describe(action).map((r) => nearer(r, action)), action) : [];
   const raw = typeof msg.action === "object" && msg.action !== null ? Object.entries(msg.action as Record<string, unknown>) : [];
-  const top = sheet(rows[0]?.lines[0] ?? "This cannot be shown", rows.slice(1), action, "", false);
+  const title = rows[0]?.lines[0] ?? "This cannot be shown";
+  const top = sheet(rows.length > 0 && isSelf(action) ? "Confirm with your key" : title, rows.slice(1), action, "", false);
   const copies = el("div", { hidden: "" });
   if (rows.length > 0) {
     const loudRows = rows.filter((r) => r.loud === "loud");
@@ -136,7 +165,7 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
   const clock = el("p", { class: "clock" });
   if (head) top.insertBefore(el("div", { class: "ask" }, head, clock), top.children[1] ?? null);
   for (const p of problems) top.insertBefore(el("p", { class: "problem", role: "alert" }, p.sentence), top.children[1] ?? null);
-  if (rows.length > 0) stack.append(lift);
+  if (rows.length > 0) top.insertBefore(lift, top.querySelector(".box"));
   // Even when the button is withheld, the person sees what was sent, with every hidden character written out.
   for (const [key, value] of problems.length > 0 ? raw : []) {
     const lines = (Array.isArray(value) ? value : [value]).map((v) => visible(typeof v === "string" ? v : JSON.stringify(v), true));
@@ -199,7 +228,7 @@ async function enroll(t: Transport, msg: Extract<ToPage, { type: "enroll" }>): P
       "section",
       { class: "sheet" },
       el("p", { class: "sheet-title" }, "Pair this device"),
-      el("div", { class: "box loud" }, el("span", { class: "label" }, "Site"), el("span", { class: "value" }, location.host)),
+      el("div", { class: "box loud" }, el("span", { class: "label" }, t.kind === "local" ? "This computer" : "Site"), el("span", { class: "value" }, location.host)),
       el("p", { class: "note" }, "This makes a passkey on this device. After that, your fingerprint or face approves the requests your computer shows here. The passkey never leaves this device."),
       el("div", { class: "box quiet" }, el("span", { class: "label" }, "Computer"), el("span", { class: "value" }, msg.executor)),
       button,

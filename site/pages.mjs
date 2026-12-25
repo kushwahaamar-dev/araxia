@@ -55,7 +55,7 @@ export const top = `<a class="skip" href="#main">Skip to the content</a>
 </header>`;
 
 export const foot = `<footer class="foot">
-  <p>Araxia is open source under the MIT license. The hackathon version is under the tag <code>hackrice-2026</code>.</p>
+  <p>Araxia is open source under the MIT license.</p>
 </footer>`;
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

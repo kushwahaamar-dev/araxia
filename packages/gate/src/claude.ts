@@ -1,6 +1,6 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { delimiter, isAbsolute, join } from "node:path";
-import { writeFileAtomic } from "./state.js";
+import { invocation, writeFileAtomic } from "./state.js";
 
 export const HOOK_MATCHER = "Bash|Monitor|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit";
 
@@ -86,7 +86,7 @@ export function hookProblem(): string | null {
   const mine = (load().data.hooks?.PreToolUse ?? []).filter(isOurs);
   for (const h of mine.flatMap((e) => e.hooks ?? [])) {
     for (const file of [h.command, ...(h.args ?? []).slice(0, 1)]) {
-      if (file && isAbsolute(file) && !existsSync(file)) return `The Claude Code hook points at ${file}, which no longer exists, so every tool call is blocked. Run: araxia repair`;
+      if (file && isAbsolute(file) && !existsSync(file)) return `The Claude Code hook points at ${file}, which no longer exists, so every tool call is blocked. Run: ${invocation()} repair`;
     }
   }
   return null;

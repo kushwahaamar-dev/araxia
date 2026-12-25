@@ -14,9 +14,20 @@
 .fine summary { font-size: 0.85rem; color: var(--print); cursor: pointer; padding: 0.3rem 0; }
 .sheet > .btn { width: 100%; margin-top: 0.8rem; }
 .copy-title { font-weight: 700; font-size: 0.85rem; color: var(--print); margin: 0 0 0.4rem; }
-.lift-hint { background: none; border: 0; font: inherit; font-size: 0.8rem; color: var(--print); text-decoration: underline; padding: 0.4rem 0; cursor: pointer; }
+.lift-hint { display: block; background: transparent; border: 1.5px solid var(--line); border-radius: 3px; font: inherit; font-size: 0.9rem; color: var(--ink); padding: 0.45rem 0.75rem; margin: 0 0 0.8rem; cursor: pointer; touch-action: manipulation; }
 .why { margin: 0.6rem 0 0; }
 .why label { display: block; font-size: 0.75rem; color: var(--print); }
 .stamp { margin-top: 0.5rem; }
 .tiny { font-size: 0.75rem; }
 noscript { display: block; padding: 1rem; }
+
+/* The top sheet of a set: a torn-off edge above, and the edges of the canary, pink and goldenrod copies showing below. */
+.stack > .sheet:first-child { margin-top: 0.4rem; padding-top: 1.7rem; box-shadow: 0 1px 0 var(--shade), 0 0.35rem 0 -0.12rem var(--canary), 0 0.7rem 0 -0.24rem var(--pink), 0 1.05rem 0 -0.36rem var(--gold), 0 14px 18px -12px var(--shade); }
+.stack.lift > .sheet:first-child { box-shadow: 0 1px 0 var(--shade), 0 6px 14px -8px var(--shade); }
+.stack > .sheet:first-child::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 0.9rem;
+  background: radial-gradient(circle at 50% 55%, var(--desk) 0.17rem, transparent 0.2rem) 0 0 / 0.9rem 100% repeat-x;
+  border-bottom: 1px dashed var(--line);
+}
+.box.mid { border-width: 2px; border-color: var(--ink); }
+.box.mid .value { font-size: 1.2rem; font-weight: 700; line-height: 1.25; }

@@ -1,6 +1,6 @@
 """The README path as a new person walks it, in Chrome with a virtual authenticator for the fingerprint.
 
-Run ./scripts/pack.sh and npm run build first. Then: ARAXIA_SCRATCH=<folder> python3 scripts/walkthrough.py
+It builds the site and packs the gate when they are missing. Run: ARAXIA_SCRATCH=<folder> python3 scripts/walkthrough.py
 The packed gate is started with npx from an empty folder, with a scratch HOME. It sets up, guards git push, pairs a phone-sized
 browser through the site running locally, has the hook ask for a push, approves it on the "phone", runs it, refuses one,
 changes a file between approval and run, and checks the receipt with the command and on /verify.
@@ -24,6 +24,9 @@ home, env = scratch_env("whole")
 (home / ".claude").mkdir()
 work = home / "work"; work.mkdir()
 empty = home / "empty"; empty.mkdir()
+subprocess.run(["node", "site/build.mjs"], cwd=ROOT, check=True)
+if not (ROOT / "release/araxia.tgz").exists():
+    subprocess.run(["./scripts/pack.sh"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
 site = subprocess.Popen(["node", "--import", "tsx", "dev.ts"], cwd=ROOT / "site", env={**os.environ, "PORT": str(SITE_PORT)}, stdout=subprocess.PIPE, text=True)
 print("SITE PID", site.pid, "port", SITE_PORT, flush=True)
 atexit.register(lambda: site.poll() is None and site.terminate())
