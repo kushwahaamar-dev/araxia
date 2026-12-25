@@ -515,8 +515,8 @@ class Reader {
       } else if (!a.startsWith("-") && !a.includes("=")) targets.push(a);
     }
     const names = file ? [file] : ["GNUmakefile", "makefile", "Makefile"];
-    const text = dirs.flatMap((d) => names.map((n) => readSmall(resolveIn(d, n)))).find((t) => t !== null);
-    if (text === null || text === undefined) return;
+    const text = dirs.flatMap((d) => names.map((n) => readSmall(resolveIn(d, n)))).find((t) => t !== null) ?? null;
+    if (text === null) return;
     const rules = new Map<string, { deps: string[]; lines: string[] }>();
     let current: string[] = [];
     let first: string | undefined;
