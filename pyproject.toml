@@ -15,7 +15,7 @@ pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.ruff]
-extend-exclude = ["packages", "node_modules"]
+extend-exclude = ["packages/*/src", "node_modules", "site/test/e2e", "packages/gate/test/browser"]
 line-length = 120
 target-version = "py312"
 
