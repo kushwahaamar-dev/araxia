@@ -75,10 +75,13 @@ export function matchesRule(rule: string, argv: string[]): boolean {
   if (cmd === undefined || bare(argv[0] ?? "") !== cmd) return false;
   const args = argv.slice(1);
   return want.every((w) => {
-    if (/^-[A-Za-z]$/.test(w)) return args.some((a) => /^-[A-Za-z]+$/.test(a) && a.includes(w[1]!));
-    if (w.startsWith("--")) return args.some((a) => a === w || a.startsWith(`${w}=`) || (w === "--force" && a.startsWith("--force-")));
     if (cmd === "git" && (w === "--force" || w === "-f") && args.some((a) => /^\+[^+]/.test(a))) return true;
     if (cmd === "git" && w === "--delete" && args.some((a) => /^:[^:]/.test(a))) return true;
+    if (/^-[A-Za-z]+$/.test(w)) {
+      const letters = new Set(args.filter((a) => /^-[A-Za-z]+$/.test(a)).join("").replaceAll("-", ""));
+      return [...w.slice(1)].every((l) => letters.has(l));
+    }
+    if (w.startsWith("--")) return args.some((a) => a === w || a.startsWith(`${w}=`) || (w === "--force" && a.startsWith("--force-")));
     return args.includes(w);
   });
 }
@@ -131,6 +134,12 @@ class Reader {
 
     if (name === "araxia") {
       if (["setup", "pair", "forget", "secret", "hook"].includes(texts[1] ?? "")) this.reasons.add(`araxia ${texts[1]} changes what araxia trusts`);
+      return;
+    }
+    if (["export", "declare", "typeset", "readonly"].includes(name)) {
+      for (const t of texts.slice(1).filter(isAssign)) {
+        if (isScrubbed(t.split("=")[0]!) || t.startsWith("PATH=")) this.reasons.add(`it sets ${t.split("=")[0]}, which changes how commands are found or loaded`);
+      }
       return;
     }
     if (name === "alias" || name === "unalias" || name === "function") return void this.reasons.add("it defines or removes a shell alias or function");
@@ -187,7 +196,7 @@ class Reader {
     for (const body of packageScriptBodies(texts, this.ctx.cwd)) this.command(body, depth + 1);
 
     if (name === "git") return this.git(words, depth);
-    this.rules(texts, dyn);
+    this.rules(words);
     if (DB_CLIENTS.has(name) && DESTRUCTIVE_SQL.test(texts.join(" "))) this.reasons.add(`${name} is given a statement that deletes data`);
     if (INTERPRETERS.test(name)) this.interpreter(texts);
     if (!BUILTINS.has(name) && !onPath(head.text, this.ctx.pathVar) && !head.text.includes("/")) {
@@ -195,10 +204,22 @@ class Reader {
     }
   }
 
-  private rules(texts: string[], dynamic: boolean): void {
+  private rules(words: Word[]): void {
+    const texts = words.map((w) => w.text);
+    const dynamic = words.slice(1).some((w) => w.dynamic);
     for (const rule of this.ctx.rules) {
-      if (!matchesRule(rule, texts) && !(dynamic && bare(texts[0] ?? "") === rule.split(/\s+/)[0])) continue;
-      this.reasons.add(dynamic && !matchesRule(rule, texts) ? `its arguments come from expansions and the program is covered by "${rule}"` : `it matches the rule "${rule}"`);
+      if (matchesRule(rule, texts)) {
+        this.reasons.add(`it matches the rule "${rule}"`);
+        continue;
+      }
+      const ruleWords = rule.split(/\s+/);
+      if (!dynamic || bare(texts[0] ?? "") !== ruleWords[0]) continue;
+      // An expansion could supply what the rule is looking for, unless the subcommand is written out and is a different one.
+      const plain = ruleWords.slice(1).filter((w) => !w.startsWith("-"));
+      const subAt = bare(texts[0] ?? "") === "git" ? gitSubcommand(texts.slice(1)).index + 1 : texts.findIndex((t, i) => i > 0 && !t.startsWith("-"));
+      const sub = words[subAt];
+      if (plain.length > 0 && sub !== undefined && subAt > 0 && !sub.dynamic && sub.text !== plain[0]) continue;
+      this.reasons.add(`its arguments come from expansions and the program is covered by "${rule}"`);
     }
   }
 
@@ -255,7 +276,7 @@ class Reader {
         return this.argv([...words.slice(0, sub.index + 1), ...expanded, ...words.slice(sub.index + 2)], depth + 1);
       }
     }
-    this.rules(texts, words.slice(1).some((w) => w.dynamic));
+    this.rules(words);
   }
 }
 

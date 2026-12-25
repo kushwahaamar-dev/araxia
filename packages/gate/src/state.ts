@@ -45,8 +45,7 @@ export const DEFAULT_GUARD = [
   "terraform destroy",
   "kubectl delete",
   "docker push",
-  "rm -r",
-  "rm -f",
+  "rm -rf",
 ];
 
 export class StateError extends Error {}

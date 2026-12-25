@@ -23,9 +23,13 @@ def scratch_env(name):
 class Araxia:
     """One araxia process. Its stderr lines can be waited on."""
 
-    def __init__(self, args, env, cwd=None):
-        self.proc = subprocess.Popen(["node", str(BUNDLE), *args], env=env, cwd=cwd, stdin=subprocess.DEVNULL,
+    def __init__(self, args, env, cwd=None, stdin=None):
+        self.proc = subprocess.Popen(["node", str(BUNDLE), *args], env=env, cwd=cwd, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if stdin is not None:
+            self.proc.stdin.write(stdin)
+            self.proc.stdin.close()
+            self.proc.stdin = None
         atexit.register(self.stop)
         self.lines = queue.Queue()
         self.log = []
