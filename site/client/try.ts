@@ -38,6 +38,7 @@ interface Recorded {
 
 document.documentElement.classList.add("js");
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the element type it expects
 const must = <T extends Element>(sel: string, root: ParentNode = document): T => {
   const el = root.querySelector<T>(sel);
   if (!el) throw new Error(`missing ${sel}`);
@@ -333,7 +334,7 @@ async function cheat(kind: string): Promise<void> {
 
   if (kind === "amount" || kind === "payee") {
     const patch = kind === "amount" ? { amount: "4200.00" } : { payee: "Maple Powr" };
-    copy = { ...action, ...patch } as Action;
+    copy = { ...action, ...patch };
     answer = live ? await submit(action, fake(patch)) : await recordedAnswer(kind);
   } else if (kind === "other") {
     expected = live ? await newOrder("cedar") : ({ ...action, payee: "Cedar Self Storage", memo: "Unit 14, December" } as Action);
@@ -410,7 +411,7 @@ approveBtn.addEventListener("click", () => {
 must<HTMLButtonElement>("#again").addEventListener("click", () => location.reload());
 
 async function init(): Promise<void> {
-  const supported = typeof PublicKeyCredential !== "undefined" && typeof navigator.credentials?.create === "function";
+  const supported = typeof PublicKeyCredential !== "undefined" && "credentials" in navigator;
   if (!supported) {
     try {
       state.recorded = (await (await fetch("/recorded.json")).json()) as Recorded;

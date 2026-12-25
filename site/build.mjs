@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { css, foot, recordedSection, vectorsTable, sheets, tabs, top } from "./pages.mjs";
+import { css, foot, recordedSection, vectorsTable, limitsTable, sheets, tabs, top } from "./pages.mjs";
 import words from "./shared/verdicts.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
 
@@ -46,6 +46,8 @@ await build({
 await cp(at("static"), at("public"), { recursive: true });
 await cp(at("..", "packages", "form", "form.css"), at("public", "form.css"));
 const recorded = recordedSection(JSON.parse(await readFile(at("static", "recorded.json"), "utf8")), words);
+const band = JSON.parse(await readFile(at("..", "capture", "band-recordings.json"), "utf8"));
+await cp(at("..", "capture", "band-recordings.json"), at("public", "band-recordings.json"));
 const vectors = [];
 for (const dir of ["good", "bad"]) {
   for (const f of (await readdir(at("..", "packages", "core", "vectors", dir))).sort()) {
@@ -59,7 +61,7 @@ for (const name of await readdir(at("static"))) {
   const html = await readFile(at("static", name), "utf8");
   await writeFile(
     at("public", name.replace(".src", "")),
-    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--recorded-->", recorded).replace("<!--vectors-->", vectorsTable(vectors)),
+    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--recorded-->", recorded).replace("<!--vectors-->", vectorsTable(vectors)).replace("<!--limits-->", limitsTable(band.others.limits)),
   );
 }
 const fonts = at("..", "packages", "form", "fonts");

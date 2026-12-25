@@ -1,5 +1,6 @@
 import { CHECK_IDS, describe, fromB64u, sha256, verify, type Action, type Alg, type PinnedKey, type Verdict } from "@araxia/core";
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller names the element type it expects
 const el = <T extends HTMLElement>(id: string): T => {
   const e = document.getElementById(id);
   if (!e) throw new Error(`missing #${id}`);
@@ -116,7 +117,7 @@ function show(v: Verdict, keyline: string): void {
   if (v.ok) summary.textContent = "Every check passed.";
   else if (onlyTime) summary.textContent = "Every check passed except the time window, which closes soon after an approval. That is expected for an old receipt.";
   else summary.textContent = `${failed.length} ${failed.length === 1 ? "check" : "checks"} failed. The first is ${LABELS[failed[0]!.id].toLowerCase()}.`;
-  summary.className = `verdict ${v.ok || onlyTime ? "paid" : "refused"}`;
+  summary.className = `verdict ${v.ok || onlyTime ? "good" : "bad"}`;
   el("keyline").textContent = keyline;
   el("lines").replaceChildren(
     ...v.checks.map((c) => {
@@ -155,7 +156,7 @@ el("v").addEventListener("submit", (e) => {
   e.preventDefault();
   run().catch((err: unknown) => {
     el("result").hidden = false;
-    el("summary").className = "verdict refused";
+    el("summary").className = "verdict bad";
     el("summary").textContent = err instanceof Error ? `The page could not run the check: ${err.message}.` : "The page could not run the check.";
   });
 });

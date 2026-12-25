@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>The band that keeps reporting a pulse - Araxia</title>
+<meta name="description" content="A Fitbit Air that is taken off keeps sending its last heart rate. Recordings, the detector, and where it is wrong.">
+<!--css-->
+<script src="/assets/band.js" defer></script>
+</head>
+<body class="page">
+<!--top-->
+<main id="main" class="doc band">
+  <h1>A band you take off keeps reporting a pulse</h1>
+  <p class="lede">A Fitbit Air that is taken off does not stop, send zero or set a flag. It repeats the last number it measured, once a second, for as long as the Bluetooth link stays up. In our recording that was 168 seconds of the same number, until we stopped recording. So "packets are arriving" does not say anyone is wearing it. A worn band's number keeps changing, and Araxia's optional presence check uses only that.</p>
+
+  <section aria-labelledby="h-rec">
+    <h2 id="h-rec">Take the band off</h2>
+    <p>These are the real recordings: one wearer, one packet a second. Pick one, then drag the time or press play. The detector says FLAT when the number has stayed the same for the limit you choose.</p>
+    <div class="controls">
+      <div role="radiogroup" aria-label="Recording" class="seg" id="which"></div>
+      <label class="limit" for="limit">Limit: <output id="limit-out">15</output> seconds<input id="limit" type="range" min="6" max="30" step="1" value="15"></label>
+    </div>
+    <figure class="chart" id="chart1">
+      <svg id="svg1" role="img" aria-labelledby="cap1" viewBox="0 0 640 300" preserveAspectRatio="xMidYMid meet"></svg>
+      <figcaption id="cap1" class="visually-hidden"></figcaption>
+    </figure>
+    <div class="scrub">
+      <button type="button" class="btn-link" id="play">Play</button>
+      <label class="grow" for="time"><span class="visually-hidden">Time in the recording</span><input id="time" type="range" min="0" max="100" step="1" value="0"></label>
+    </div>
+    <p class="readout" id="readout" aria-live="off"></p>
+    <p class="verdict-line" id="summary1"></p>
+  </section>
+
+  <section aria-labelledby="h-trade">
+    <h2 id="h-trade">What a longer limit costs</h2>
+    <p>A short limit refuses people who are wearing the band, because a calm heart repeats a number for a while. A long limit lets a removed band read READY for longer. The other 66 wearers are Fitbit Charge 6 recordings from an open study, 32.3 hours of sedentary sessions. The Charge 6 is a different watch from the Air, so treat this as the shape of the trade and not as the Air's numbers.</p>
+    <figure class="chart" id="chart2">
+      <svg id="svg2" role="img" aria-labelledby="cap2" viewBox="0 0 640 300" preserveAspectRatio="xMidYMid meet"></svg>
+      <figcaption id="cap2" class="visually-hidden">Share of worn time refused, against the mean wait after removal, for limits from 3 to 40 seconds. A longer limit refuses less and waits longer.</figcaption>
+    </figure>
+    <p class="readout" id="readout2" aria-live="off"></p>
+    <details class="numbers"><summary>The numbers as a table</summary><!--limits--></details>
+  </section>
+
+  <section class="prose" aria-labelledby="h-no">
+    <h2 id="h-no">What it cannot stop</h2>
+    <p>Presence is a weak signal that can only say no. It makes it harder to approve while the band is on a desk or was left behind. It does not prove you are the person at the keyboard.</p>
+    <ul>
+      <li>A replayed pulse and a made-up pulse both read READY. The check asks whether the number moves, not whether it is a heartbeat.</li>
+      <li>Someone else wearing the band reads READY too. Nothing in a heart-rate number says who wears it.</li>
+      <li>A hand-over shorter than the limit is never noticed.</li>
+      <li>We have one Air wearer and did not record the moment of removal, so the wait after removal is measured from the last change in the number. The true wait is somewhat shorter.</li>
+    </ul>
+    <p>Heart data stays on the machine the band is paired to. The gate asks a local socket for a state and two durations, never a number. The full write-up and the raw captures are in the <a href="https://github.com/kushwahaamar-dev/araxia/blob/v2/docs/band.md">repository</a>.</p>
+  </section>
+</main>
+<!--foot-->
+</body>
+</html>

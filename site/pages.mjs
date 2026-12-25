@@ -91,3 +91,11 @@ export function vectorsTable(vectors) {
   return `<table class="vec"><thead><tr><th scope="col">Vector</th><th scope="col">What it tests</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Links</span></th></tr></thead><tbody>${rows}</tbody></table>
   <p><a href="/vectors/canonical.json" download>Download the RFC 8785 examples</a>, used to test the canonical form.</p>`;
 }
+
+/** The other wearers' trade-off as a table, for visitors without scripts and for the table view. */
+export function limitsTable(limits) {
+  const rows = limits
+    .map(([limit, refused, alarms, wait]) => `<tr><th scope="row">${limit}</th><td>${(refused * 100).toFixed(2)}%</td><td>${alarms.toFixed(1)}</td><td>${wait.toFixed(1)}</td></tr>`)
+    .join("");
+  return `<table><thead><tr><th scope="col">Limit (s)</th><th scope="col">Worn time refused</th><th scope="col">Alarms per hour</th><th scope="col">Mean wait after removal (s)</th></tr></thead><tbody>${rows}</tbody></table>`;
+}

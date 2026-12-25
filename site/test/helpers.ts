@@ -42,8 +42,15 @@ export function post(path: string, body: unknown, headers: Record<string, string
   });
 }
 
-export async function jsonOf(r: Response): Promise<Record<string, any>> {
-  return (await r.json()) as Record<string, any>;
+export async function jsonOf(r: Response): Promise<Record<string, unknown>> {
+  return (await r.json()) as Record<string, unknown>;
+}
+
+export interface PayAnswer {
+  outcome: "paid" | "refused";
+  failed: { id: string; sentence: string } | null;
+  checks: { id: string; status: string }[];
+  paid: number;
 }
 
 export interface Visit {
@@ -57,10 +64,10 @@ type Handler = (request: Request, ctx: Ctx) => Promise<Response>;
 export async function startVisit(h: { start: Handler; pin: Handler }, ctx: Ctx, headers: Record<string, string> = {}): Promise<Visit> {
   const started = await jsonOf(await h.start(post("/api/till/start", {}, headers), ctx));
   const signer = await newKey("ES256");
-  const reg = await registration(signer, fromB64u(started.challenge as string), { rpId: "araxia.test", origin: ORIGIN });
+  const reg = await registration(signer, fromB64u(String(started.challenge)), { rpId: "araxia.test", origin: ORIGIN });
   const pinned = await h.pin(post("/api/till/pin", { visit: started.visit, registration: reg }, headers), ctx);
   if (pinned.status !== 200) throw new Error(`pin failed: ${JSON.stringify(await pinned.json())}`);
-  return { id: started.visit as string, signer };
+  return { id: String(started.visit), signer };
 }
 
 export async function signOrder(signer: SoftKey, action: Action, signedAction: Action = action): Promise<Receipt> {
