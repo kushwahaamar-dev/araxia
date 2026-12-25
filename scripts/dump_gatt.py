@@ -13,7 +13,6 @@ from pathlib import Path
 
 from bleak import BleakClient
 
-# Properties bit flags (Bleak exposes a set of strings; keep both forms).
 PROP_ORDER = (
     "broadcast",
     "read",

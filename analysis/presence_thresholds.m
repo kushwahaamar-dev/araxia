@@ -53,10 +53,8 @@ for i = 1:size(files,1)
 
     nexttile; hold on; grid on;
     plot(t, bpm, '-', 'LineWidth', 1.2, 'Color', [0.15 0.35 0.75]);
-    % shade STALE regions
     yl = [min(bpm)-3, max(bpm)+3];
     shadeMask(t, stale, yl, [0.85 0.25 0.25]);
-    % mark the longest identical run
     plot([runStart runEnd], [runVal runVal], 'r-', 'LineWidth', 3);
     text(runStart, runVal + 1.2, sprintf('longest identical run: %d pkts / %.1f s', runLen, runEnd-runStart), ...
         'Color','r','FontSize',9);
@@ -74,7 +72,6 @@ fprintf('\nFreeze gate = %d s. Worst worn plateau = %.1f s. Off-wrist freeze = %
 fprintf('Margin above worn: %.1f s. Off-wrist would stay READY forever under a packet-arrival gate.\n', ...
     FREEZE_S - summary.longest_run_s(1));
 
-% ---------------------------------------------------------------------
 function [t, bpm] = readCapture(path)
     txt = fileread(path);
     lines = strsplit(strtrim(txt), newline);
