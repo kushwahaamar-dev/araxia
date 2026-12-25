@@ -28,3 +28,4 @@ node_modules/
 .env.local
 client_secret*.json
 *.apps.googleusercontent.com.json
+.chrome-tmp/

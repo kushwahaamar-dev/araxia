@@ -1,5 +1,5 @@
 // Writes packages/core/vectors. Run with: npm run vectors -w @araxia/core
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { canonicalize, encodeReceipt, fromB64u, toB64u, utf8, verify, type Action, type CheckId, type JsonObject, type PinnedKey, type Receipt } from "../src/index.js";
@@ -7,10 +7,11 @@ import { newKey, type Flaws, type SoftKey } from "./authenticator.js";
 import { NOW, ORIGINS, RP_IDS, pay, receiptFor, request, run } from "./fixtures.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "vectors");
-rmSync(join(root, "good"), { recursive: true, force: true });
-rmSync(join(root, "bad"), { recursive: true, force: true });
-mkdirSync(join(root, "good"), { recursive: true });
-mkdirSync(join(root, "bad"), { recursive: true });
+// vectors/good/chrome-*.json come from test/chrome/capture.py and are kept
+for (const dir of ["good", "bad"]) {
+  mkdirSync(join(root, dir), { recursive: true });
+  for (const f of readdirSync(join(root, dir))) if (!f.startsWith("chrome-")) rmSync(join(root, dir, f));
+}
 
 interface Input {
   expected: Action | null;
@@ -100,8 +101,17 @@ await bad("trailing-bytes-in-json", "JSON followed by a newline.", ["format"], t
 await bad("trailing-characters-in-base64", "A stray character after the base64url text.", ["format"], encodeReceipt(good) + "A", input(es, A));
 await bad("padded-base64", "Base64 with padding.", ["format"], encodeReceipt(good) + "=", input(es, A));
 
-const derCase = async (name: string, description: string, edit: (der: Uint8Array) => Uint8Array): Promise<void> =>
-  bad(name, description, ["signature"], text(await receiptFor(es, A, { mutate: (r) => void (r.response.signature = toB64u(edit(fromB64u(r.response.signature)))) })), input(es, A));
+const derCase = async (name: string, description: string, edit: (der: Uint8Array) => Uint8Array, wantShortR = false): Promise<void> => {
+  // the padded-integer case needs an r with no leading zero byte to start from
+  for (let tries = 0; tries < 50; tries++) {
+    const r = await receiptFor(es, A);
+    const der = fromB64u(r.response.signature);
+    if (wantShortR && der[3]! > 32) continue;
+    r.response.signature = toB64u(edit(der));
+    return bad(name, description, ["signature"], text(r), input(es, A));
+  }
+  throw new Error(`${name}: no suitable signature found`);
+};
 const withLen = (der: Uint8Array, body: Uint8Array): Uint8Array => Uint8Array.from([der[0]!, body.length, ...body]);
 const parts = (der: Uint8Array): { r: Uint8Array; s: Uint8Array } => {
   const rl = der[3]!;
@@ -110,8 +120,8 @@ const parts = (der: Uint8Array): { r: Uint8Array; s: Uint8Array } => {
 const intOf = (b: Uint8Array): number[] => [0x02, b.length, ...b];
 await derCase("der-padded-integer", "r has a needless leading zero.", (d) => {
   const { r, s } = parts(d);
-  return withLen(d, Uint8Array.from([...intOf(Uint8Array.from([0, ...(r[0]! < 0x80 ? [] : [0]), ...r])), ...intOf(s)]));
-});
+  return withLen(d, Uint8Array.from([...intOf(Uint8Array.from([0, ...r])), ...intOf(s)]));
+}, true);
 await derCase("der-long-form-length", "The sequence length is written in long form.", (d) => Uint8Array.from([0x30, 0x81, d[1]!, ...d.slice(2)]));
 await derCase("der-trailing-byte", "One extra byte after the signature.", (d) => Uint8Array.from([...d, 0]));
 await derCase("der-truncated", "The last byte is missing.", (d) => d.slice(0, -1));

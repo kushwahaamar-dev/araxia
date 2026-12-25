@@ -1,0 +1,38 @@
+{
+  "name": "chrome-virtual-es256-pay",
+  "description": "Made in a real browser (Chromium 145.0.7632.6) with its virtual authenticator, origin http://localhost:42030. Shows that real browser output is accepted.",
+  "expect": {
+    "ok": true,
+    "fails": []
+  },
+  "receipt": "eyJhY3Rpb24iOnsiYW1vdW50IjoiNDIuMDAiLCJhc2tlZCI6IjIwMjYtMTItMjVUMTA6MDA6MDBaIiwiY3VycmVuY3kiOiJVU0QiLCJmb3IiOiJnYXRlX2xvY2FsXzEiLCJraW5kIjoicGF5IiwibWVtbyI6IkRlY2VtYmVyIGVsZWN0cmljaXR5Iiwibm9uY2UiOiJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFIiwicGF5ZWUiOiJNYXBsZSBQb3dlciIsInVudGlsIjoiMjAyNi0xMi0yNVQxMDowNTowMFoiLCJ2IjoyfSwicmVzcG9uc2UiOnsiYXV0aGVudGljYXRvckRhdGEiOiJTWllONVlnT2pHaDBOQmNQWkhaZ1c0X2tycm1paGpMSG1Wenp1b01kbDJNRkFBQUFBZyIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pV0ZWYVMzaGlVVlpGZDJjek9HRnJURVpGVGtnMVoxcFROa1V6YlVwRVMwaE1WRUo0T0ZnNVdIYzRWU0lzSW05eWFXZHBiaUk2SW1oMGRIQTZMeTlzYjJOaGJHaHZjM1E2TkRJd016QWlMQ0pqY205emMwOXlhV2RwYmlJNlptRnNjMlY5IiwiY3JlZGVudGlhbElkIjoib1lvZ3lGVW1jMUdtTTJzVzhKaWhETE9maFBZY1R1b09wTUY5SlI4YTlkWSIsInNpZ25hdHVyZSI6Ik1FVUNJUURNN0Z3NVpnTzlEU3pLSFpfSW5iem5LSXI4blpGdDZsa1dNN0RUSXN2WEZ3SWdWWXBIUklJdUtvdWFWZEZGaEJOLWxlQzh3Tk9Sei0wNlo5UXkwcFEySm1jIn19",
+  "input": {
+    "expected": {
+      "v": 2,
+      "kind": "pay",
+      "for": "gate_local_1",
+      "nonce": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+      "asked": "2026-12-25T10:00:00Z",
+      "until": "2026-12-25T10:05:00Z",
+      "payee": "Maple Power",
+      "amount": "42.00",
+      "currency": "USD",
+      "memo": "December electricity"
+    },
+    "keys": [
+      {
+        "credentialId": "oYogyFUmc1GmM2sW8JihDLOfhPYcTuoOpMF9JR8a9dY",
+        "alg": "ES256",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEzQOJPRHGzV2KYt2cK_8f7qRQlHCjEDB5NFLvmPWZuOl5Rv0wYU_UVP_RqnPtGfw_vPAfVhq2Cxfki5sIhzw7sQ"
+      }
+    ],
+    "rpIds": [
+      "localhost"
+    ],
+    "origins": [
+      "http://localhost:42030"
+    ],
+    "now": "2026-12-25T10:00:30Z"
+  },
+  "browserClientData": "{\"type\":\"webauthn.get\",\"challenge\":\"XUZKxbQVEwg38akLFENH5gZS6E3mJDKHLTBx8X9Xw8U\",\"origin\":\"http://localhost:42030\",\"crossOrigin\":false}"
+}

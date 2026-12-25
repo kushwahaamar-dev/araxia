@@ -42,6 +42,15 @@ describe("DER signature conversion", () => {
     }), { numRuns: 3000 });
   });
 
+  it("refuses an integer with a needless leading zero, and one that is negative", () => {
+    const ok = Uint8Array.from([0x30, 6, 2, 1, 1, 2, 1, 1]);
+    expect(derToRawP256(ok)[31]).toBe(1);
+    expect(() => derToRawP256(Uint8Array.from([0x30, 7, 2, 2, 0, 1, 2, 1, 1]))).toThrow(/minimally/);
+    expect(() => derToRawP256(Uint8Array.from([0x30, 6, 2, 1, 0x81, 2, 1, 1]))).toThrow(/negative/);
+    expect(() => derToRawP256(Uint8Array.from([0x30, 0x81, 6, 2, 1, 1, 2, 1, 1]))).toThrow();
+    expect(() => derToRawP256(Uint8Array.from([0x30, 6, 2, 1, 1, 2, 1, 1, 0]))).toThrow();
+  });
+
   it("refuses scalars of zero and of n or more", () => {
     const one = new Uint8Array(32).fill(0);
     one[31] = 1;

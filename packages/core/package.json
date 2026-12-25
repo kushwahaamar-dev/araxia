@@ -3,11 +3,14 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "vectors": "tsx test/make-vectors.ts",
-    "bundle": "node scripts/bundle-size.mjs"
+    "bundle": "node scripts/bundle-size.mjs",
+    "chrome": "esbuild src/index.ts --bundle --format=iife --global-name=araxia --platform=browser --outfile=.chrome-tmp/araxia.js --log-level=warning && python3 test/chrome/capture.py .chrome-tmp/araxia.js vectors/good/chrome-virtual-es256.json"
   }
 }
