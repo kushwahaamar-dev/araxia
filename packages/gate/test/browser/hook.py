@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 
 from common import Araxia, scratch_env, virtual_authenticator
 
-PORT = 42040
+PORT = 42032
 results = []
 
 

@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "npm run build && vitest run",
     "build": "tsx scripts/build.ts",
-    "test:browser": "python3 test/browser/run.py"
+    "test:browser": "npm run build && python3 test/browser/run.py"
   },
   "dependencies": {
     "@araxia/core": "*",
