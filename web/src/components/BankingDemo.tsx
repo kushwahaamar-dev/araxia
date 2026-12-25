@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api, DEMO_USER, errorText, isApiError } from "@/app/lib-client/api";
 import { createAction, runApproval } from "@/app/lib-client/flows";
-import { dollars, prefix, secondsUntil } from "@/app/lib-client/format";
+import { dollars, formatSol, prefix, secondsUntil } from "@/app/lib-client/format";
 import { looksLikeSolanaSig } from "@/app/lib-client/solscan";
 import { useNow } from "@/app/lib-client/useNow";
 import type { Assertion, CreatedAction, Decision, ExecuteDenied, ExecuteOk, Passkey, StatusResponse } from "@/app/lib-client/types";
@@ -34,10 +34,6 @@ function statusCopy(status: StatusResponse | null, reachable: boolean): { title:
 function moneyUsd(value: string): string {
   const n = Number(value);
   return Number.isFinite(n) ? `$${n.toFixed(2)}` : "$0.00";
-}
-
-function formatSol(lamports: number): string {
-  return `${(lamports / 1_000_000_000).toFixed(4)} SOL`;
 }
 
 function recipientLabel(dst: string, payees: Array<{ id: string; label: string; nickname: string | null }>): string {

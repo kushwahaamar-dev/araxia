@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { ensureUser, getDb, logEvent, nowMs } from "./db";
+import { listPasskeys } from "./passkeys";
+import { getKyc, isPersonaApproved } from "./persona";
 
 export interface TeamMember {
   user_id: string;
@@ -66,6 +68,15 @@ function writeRoster(roster: Roster): void {
 
 export function team(): TeamMember[] {
   return Object.entries(readRoster().people).map(([user_id, p]) => ({ user_id, label: p.label || user_id }));
+}
+
+export function teamView() {
+  return team().map((p) => ({
+    ...p,
+    kyc: getKyc(p.user_id)?.status ?? "none",
+    ready: isPersonaApproved(p.user_id),
+    passkeys: listPasskeys(p.user_id).length,
+  }));
 }
 
 export function isTeamMember(userId: string): boolean {

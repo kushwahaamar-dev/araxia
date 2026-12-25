@@ -22,7 +22,11 @@ export type ExecResult =
       note?: string;
     };
 
-const denied = (step: "verify" | "presence" | "claim", reason: string): ExecResult => ({ outcome: "DENIED", step, reason });
+function denied(nonce: string, step: "verify" | "presence" | "claim", reason: string): ExecResult {
+  logEvent("execution.denied", { nonce, step, reason });
+  logSecurity("execution.denied", { nonce, step, reason });
+  return { outcome: "DENIED", step, reason };
+}
 
 export async function runExecution(assertion: Assertion, executor: Executor, claimedBy: string): Promise<ExecResult> {
   const issuer = getIssuer();
@@ -32,37 +36,29 @@ export async function runExecution(assertion: Assertion, executor: Executor, cla
     expectedAud: executor.aud,
   });
   if (!verdict.ok) {
-    logEvent("execution.denied", { nonce: assertion.nonce, step: "verify", reason: verdict.reason });
-    logSecurity("execution.denied", { nonce: assertion.nonce, step: "verify", reason: verdict.reason });
-    return denied("verify", verdict.reason);
+    return denied(assertion.nonce, "verify", verdict.reason);
   }
 
   if (wearerHalted()) {
     logEvent("execution.denied", { nonce: assertion.nonce, step: "presence", reason: "wearer changed" });
     logSecurity("execution.denied", { nonce: assertion.nonce, step: "presence", reason: "wearer changed" });
-    return denied("presence", "user has been changed; switch wearer before executing");
+    return { outcome: "DENIED", step: "presence", reason: "user has been changed; switch wearer before executing" };
   }
 
   const ev = latestEvidence(assertion.sub);
   if (!evidenceIsFresh(ev, Date.now())) {
     const reason = ev ? "presence evidence older than 3 s at execution" : "no fresh presence evidence";
-    logEvent("execution.denied", { nonce: assertion.nonce, step: "presence", reason });
-    logSecurity("execution.denied", { nonce: assertion.nonce, step: "presence", reason });
-    return denied("presence", reason);
+    return denied(assertion.nonce, "presence", reason);
   }
   if (ev.presence !== "READY") {
     const reason = `presence ${ev.presence} at execution`;
-    logEvent("execution.denied", { nonce: assertion.nonce, step: "presence", reason });
-    logSecurity("execution.denied", { nonce: assertion.nonce, step: "presence", reason });
-    return denied("presence", reason);
+    return denied(assertion.nonce, "presence", reason);
   }
 
   if (!claimAssertion(assertion.nonce, claimedBy)) {
     const prior = getExecutionByNonce(assertion.nonce);
     const reason = prior ? `nonce already claimed (execution ${prior.id}, ${prior.status})` : "nonce already claimed";
-    logEvent("execution.denied", { nonce: assertion.nonce, step: "claim", reason });
-    logSecurity("execution.denied", { nonce: assertion.nonce, step: "claim", reason });
-    return denied("claim", reason);
+    return denied(assertion.nonce, "claim", reason);
   }
 
   const executionId = insertExecution(

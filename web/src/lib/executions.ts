@@ -20,7 +20,7 @@ interface JoinedRow extends Omit<ExecutionSummary, "action"> {
   assertion_json: string;
 }
 
-function parseAction(json: string): CanonicalAction | null {
+export function parseAction(json: string): CanonicalAction | null {
   try {
     const parsed = JSON.parse(json) as { action?: CanonicalAction };
     return parsed.action ?? null;

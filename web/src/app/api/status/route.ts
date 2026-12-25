@@ -8,11 +8,10 @@ import { getIssuer } from "@/lib/issuer";
 import { getFitbitSnapshot } from "@/lib/fitbit";
 import { getNessieLedger } from "@/lib/nessie";
 import { applyNessieSettlements } from "@/lib/nessieSettlements";
-import { listPasskeys } from "@/lib/passkeys";
-import { getKyc, isPersonaApproved, personaConfigured } from "@/lib/persona";
+import { getKyc, personaConfigured } from "@/lib/persona";
 import { assuranceFor, evidenceIsFresh, POLICY_HASH } from "@/lib/policy";
 import { requireUserParam } from "@/lib/schemas";
-import { getWearerSession, team } from "@/lib/wearers";
+import { getWearerSession, teamView } from "@/lib/wearers";
 
 export async function GET(req: Request): Promise<Response> {
   try {
@@ -22,11 +21,9 @@ export async function GET(req: Request): Promise<Response> {
     const issuer = getIssuer();
     const nessie = applyNessieSettlements(await getNessieLedger());
     const wearer = getWearerSession();
-    if (!process.env.VITEST) {
-      const sqlite = getDb();
-      await restoreAuthFromTiger(sqlite).catch(() => 0);
-      pushLocalAuthToTiger(sqlite);
-    }
+    const sqlite = getDb();
+    await restoreAuthFromTiger(sqlite).catch(() => 0);
+    pushLocalAuthToTiger(sqlite);
     const [fitbit, tiger, solana] = await Promise.all([
       getFitbitSnapshot(wearer.last_median >= 30 ? wearer.last_median : null),
       getTigerSnapshot(),
@@ -52,12 +49,7 @@ export async function GET(req: Request): Promise<Response> {
       solana,
       wearer: {
         ...wearer,
-        team: team().map((p) => ({
-          ...p,
-          kyc: getKyc(p.user_id)?.status ?? "none",
-          ready: isPersonaApproved(p.user_id),
-          passkeys: listPasskeys(p.user_id).length,
-        })),
+        team: teamView(),
       },
     });
   } catch (e) {

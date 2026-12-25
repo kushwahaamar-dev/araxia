@@ -1,11 +1,7 @@
-import { clock, prefix } from "@/app/lib-client/format";
+import { clock, formatSol, prefix } from "@/app/lib-client/format";
 import { looksLikeSolanaSig } from "@/app/lib-client/solscan";
 import type { StatusResponse } from "@/app/lib-client/types";
 import { Copyable, Panel, SolscanLink, StateBadge } from "./ui";
-
-function sol(lamports: number): string {
-  return `${(lamports / 1_000_000_000).toFixed(4)} SOL`;
-}
 
 function AccountRef({ id }: { id: string }) {
   return (
@@ -45,7 +41,7 @@ export function SolanaPanel({ solana }: { solana: StatusResponse["solana"] | und
         <dt>relayer</dt>
         <dd>{solana.address ? <AccountRef id={solana.address} /> : "—"}</dd>
         <dt>balance</dt>
-        <dd>{solana.lamports === null ? "—" : sol(solana.lamports)}</dd>
+        <dd>{solana.lamports === null ? "—" : formatSol(solana.lamports)}</dd>
         <dt>payee</dt>
         <dd>{solana.payee ? <AccountRef id={solana.payee} /> : "DEVNET"}</dd>
         <dt>solscan</dt>

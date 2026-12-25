@@ -7,6 +7,10 @@ export function dollars(minor: number, ccy = "USD"): string {
   }
 }
 
+export function formatSol(lamports: number): string {
+  return `${(lamports / 1_000_000_000).toFixed(4)} SOL`;
+}
+
 export function prefix(s: string | null | undefined, n = 12): string {
   if (!s) return "—";
   return s.length > n ? `${s.slice(0, n)}…` : s;

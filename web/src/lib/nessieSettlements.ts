@@ -3,23 +3,14 @@
 // leave the seeded balance untouched; payee_id is rejected as an extra field).
 // We overlay Araxia's confirmed nessie executions so the UI reflects settlement.
 
-import type { CanonicalAction } from "@araxia/verify";
 import { getDb } from "./db";
+import { parseAction } from "./executions";
 import type { NessieAccountView, NessieLedger } from "./nessie";
 
 export interface NessieMovement {
   src: string;
   dst: string;
   amount_minor: number;
-}
-
-function parseAction(json: string): CanonicalAction | null {
-  try {
-    const parsed = JSON.parse(json) as { action?: CanonicalAction };
-    return parsed.action ?? null;
-  } catch {
-    return null;
-  }
 }
 
 /** All confirmed Nessie transfers across users (sandbox source account is shared). */

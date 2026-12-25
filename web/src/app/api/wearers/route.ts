@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { copyLatestEvidenceTo } from "@/lib/evidence";
 import { errorResponse, HttpError, parseBody } from "@/lib/http";
-import { listPasskeys } from "@/lib/passkeys";
-import { getKyc, isPersonaApproved } from "@/lib/persona";
-import { addTeamMember, getWearerSession, isTeamMember, labelFor, switchWearer, team } from "@/lib/wearers";
+import { isPersonaApproved } from "@/lib/persona";
+import { addTeamMember, getWearerSession, isTeamMember, labelFor, switchWearer, teamView } from "@/lib/wearers";
 
 const body = z
   .object({
@@ -12,15 +11,6 @@ const body = z
     enroll: z.boolean().optional(),
   })
   .refine((b) => Boolean(b.user_id) !== Boolean(b.label), { message: "send user_id to switch or label to add" });
-
-function teamView() {
-  return team().map((p) => ({
-    ...p,
-    kyc: getKyc(p.user_id)?.status ?? "none",
-    ready: isPersonaApproved(p.user_id),
-    passkeys: listPasskeys(p.user_id).length,
-  }));
-}
 
 export async function GET(): Promise<Response> {
   return Response.json({ session: getWearerSession(), team: teamView() });

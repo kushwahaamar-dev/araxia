@@ -6,6 +6,7 @@
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
+import { asRec, str } from "./json";
 import { recordTigerHealth } from "./tiger";
 
 const API = "https://health.googleapis.com";
@@ -97,10 +98,6 @@ function empty(over: Partial<FitbitSnapshot> = {}): FitbitSnapshot {
   };
 }
 
-function asRec(raw: unknown): Record<string, unknown> | null {
-  return typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : null;
-}
-
 function num(raw: unknown): number | null {
   if (typeof raw === "number" && Number.isFinite(raw)) return raw;
   if (typeof raw === "string" && raw.length > 0) {
@@ -108,10 +105,6 @@ function num(raw: unknown): number | null {
     return Number.isFinite(n) ? n : null;
   }
   return null;
-}
-
-function str(raw: unknown): string | null {
-  return typeof raw === "string" && raw.length > 0 ? raw : null;
 }
 
 function ymd(d: Date): string {
@@ -310,9 +303,16 @@ export async function finishFitbitOAuth(code: string, fetchImpl: FetchImpl = fet
   cache = null;
 }
 
-async function getJson(token: string, pathName: string, fetchImpl: FetchImpl): Promise<{ status: number; body: unknown }> {
+async function requestJson(
+  token: string,
+  pathName: string,
+  fetchImpl: FetchImpl,
+  init: RequestInit = {},
+  extraHeaders: Record<string, string> = {},
+): Promise<{ status: number; body: unknown }> {
   const res = await fetchImpl(`${API}${pathName}`, {
-    headers: { authorization: `Bearer ${token}`, accept: "application/json" },
+    ...init,
+    headers: { authorization: `Bearer ${token}`, accept: "application/json", ...extraHeaders },
     signal: AbortSignal.timeout(12_000),
   });
   let body: unknown = null;
@@ -324,29 +324,23 @@ async function getJson(token: string, pathName: string, fetchImpl: FetchImpl): P
   return { status: res.status, body };
 }
 
-async function postJson(
+function getJson(token: string, pathName: string, fetchImpl: FetchImpl): Promise<{ status: number; body: unknown }> {
+  return requestJson(token, pathName, fetchImpl);
+}
+
+function postJson(
   token: string,
   pathName: string,
   payload: unknown,
   fetchImpl: FetchImpl,
 ): Promise<{ status: number; body: unknown }> {
-  const res = await fetchImpl(`${API}${pathName}`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: "application/json",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(12_000),
-  });
-  let body: unknown = null;
-  try {
-    body = await res.json();
-  } catch {
-    body = null;
-  }
-  return { status: res.status, body };
+  return requestJson(
+    token,
+    pathName,
+    fetchImpl,
+    { method: "POST", body: JSON.stringify(payload) },
+    { "content-type": "application/json" },
+  );
 }
 
 function listPath(dataType: string, filter: string, pageSize: number): string {

@@ -5,6 +5,8 @@
 // likewise do not move it). Displayed balances are adjusted in
 // nessieSettlements.ts from Araxia's confirmed executions.
 
+import { asRec, str } from "./json";
+
 export const NESSIE_DEFAULT_BASE = "https://api.nessieisreal.com";
 const LEDGER_TTL_MS = 8_000;
 const TIMEOUT_MS = 8_000;
@@ -105,21 +107,13 @@ function emptyLedger(over: Partial<NessieLedger> = {}): NessieLedger {
   };
 }
 
-function asRecord(raw: unknown): Record<string, unknown> | null {
-  return typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : null;
-}
-
-function str(raw: unknown): string | null {
-  return typeof raw === "string" && raw.length > 0 ? raw : null;
-}
-
 function dollarsToMinor(raw: unknown): number | null {
   if (typeof raw === "number" && Number.isFinite(raw)) return Math.round(raw * 100);
   return null;
 }
 
 export function parseNessieAccount(raw: unknown, label: string, role: NessieRole): NessieAccountView | null {
-  const o = asRecord(raw);
+  const o = asRec(raw);
   if (!o) return null;
   const id = str(o._id) ?? str(o.id);
   if (!id) return null;
@@ -134,7 +128,7 @@ export function parseNessieAccount(raw: unknown, label: string, role: NessieRole
 }
 
 export function parseNessieTransfer(raw: unknown): NessieTransferView | null {
-  const o = asRecord(raw);
+  const o = asRec(raw);
   if (!o) return null;
   const id = str(o.id) ?? str(o._id);
   if (!id) return null;
@@ -148,9 +142,9 @@ export function parseNessieTransfer(raw: unknown): NessieTransferView | null {
 }
 
 export function createdObjectId(body: unknown): string | null {
-  const o = asRecord(body);
+  const o = asRec(body);
   if (!o) return null;
-  const created = asRecord(o.objectCreated);
+  const created = asRec(o.objectCreated);
   if (!created) return null;
   return str(created._id) ?? str(created.id);
 }
