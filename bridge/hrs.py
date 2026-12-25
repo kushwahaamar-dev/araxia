@@ -57,7 +57,7 @@ def decode(payload: bytes) -> HeartRateMeasurement:
     if flags & FLAG_ENERGY:
         if len(payload) < pos + 2:
             raise DecodeError("energy flag set but field missing")
-        energy_kj = int.from_bytes(payload[pos:pos + 2], "little")
+        energy_kj = int.from_bytes(payload[pos : pos + 2], "little")
         pos += 2
 
     rr: list[int] = []
@@ -66,7 +66,7 @@ def decode(payload: bytes) -> HeartRateMeasurement:
         if not rest or len(rest) % 2:
             raise DecodeError(f"rr flag set but {len(rest)} trailing bytes")
         for i in range(0, len(rest), 2):
-            raw = int.from_bytes(rest[i:i + 2], "little")
+            raw = int.from_bytes(rest[i : i + 2], "little")
             rr.append(round(raw * 1000 / 1024))
     elif len(payload) != pos:
         raise DecodeError(f"{len(payload) - pos} unexpected trailing bytes")
