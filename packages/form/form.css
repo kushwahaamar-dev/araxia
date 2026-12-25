@@ -1,0 +1,128 @@
+/* The carbon form: sheets, boxes and typed entries. Shared by the approval page and the site.
+   Font files are not referenced here; formCss() adds the font rules.
+
+:root {
+  --sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --typed: "Courier Prime", "Courier New", monospace;
+
+  --desk: #d9d4c8;
+  --ink: #1d2433;
+  --print: #2f4468;
+  --line: #7f92ad;
+  --carbon: #4a3fb8;
+  --refuse: #9b2226;
+  --good: #2c6a3f;
+
+  --white: #fdfcf7;
+  --canary: #f6e8a2;
+  --pink: #f1c7d0;
+  --gold: #e3bd5a;
+  --shade: rgb(30 36 51 / 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #14161b;
+    --ink: #e9e5da;
+    --print: #9db3d6;
+    --line: #5a6c8a;
+    --carbon: #9d93ff;
+    --refuse: #ff8a8f;
+    --good: #7bd197;
+    --white: #2b2e35;
+    --canary: #4b4526;
+    --pink: #4d3038;
+    --gold: #5b4a1e;
+    --shade: rgb(0 0 0 / 0.5);
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #14161b;
+  --ink: #e9e5da;
+  --print: #9db3d6;
+  --line: #5a6c8a;
+  --carbon: #9d93ff;
+  --refuse: #ff8a8f;
+  --good: #7bd197;
+  --white: #2b2e35;
+  --canary: #4b4526;
+  --pink: #4d3038;
+  --gold: #5b4a1e;
+  --shade: rgb(0 0 0 / 0.5);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--desk); color: var(--ink); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-size: 17px; line-height: 1.35; min-height: 100dvh; }
+
+.stack { position: relative; margin: 0 auto; max-width: 34rem; padding: 0.75rem 0.75rem 7rem; }
+
+.sheet {
+  position: relative;
+  background: var(--white);
+  color: var(--ink);
+  border-radius: 2px;
+  padding: 1rem 1rem 1.25rem 1.6rem;
+  box-shadow: 0 1px 0 var(--shade), 0 6px 14px -8px var(--shade);
+  border-left: 3px dotted var(--line);
+  transition: transform 0.35s ease;
+}
+.sheet-canary { background: var(--canary); }
+.sheet-pink { background: var(--pink); }
+.sheet-gold { background: var(--gold); }
+
+/* Sheets underneath peek out below the top one. */
+.stack .sheet + .sheet { margin-top: -0.9rem; }
+.stack.lift .sheet:first-child { transform: translateY(-0.4rem) rotate(-0.6deg); }
+
+.sheet-title { font-weight: 700; font-size: 0.95rem; color: var(--print); margin: 0 0 0.6rem; }
+
+.box {
+  border: 1.5px solid var(--line);
+  border-radius: 2px;
+  padding: 0.2rem 0.55rem 0.45rem;
+  margin: 0 0 0.55rem;
+  background: transparent;
+}
+.box > .label { display: block; font-size: 0.75rem; color: var(--print); font-weight: 500; }
+.box .value { display: block; font-family: var(--typed); font-size: 1.05rem; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.box .line + .line { margin-top: 0.15rem; }
+.box.loud .value { font-size: 1.55rem; font-weight: 700; line-height: 1.2; }
+.box.quiet { border-style: dotted; }
+.box.quiet .value { font-size: 0.8rem; }
+.box .line.item { border-top: 1px dotted var(--line); padding-top: 0.15rem; }
+.box .line.item:first-child { border-top: 0; padding-top: 0; }
+
+/* Entries on the lower copies look struck through carbon. */
+.carbon .value, .carbon.value { color: var(--carbon); text-shadow: 0 0 0.6px var(--carbon); opacity: 0.85; filter: blur(0.25px); }
+
+.hidden-char { background: var(--refuse); color: var(--white); border-radius: 2px; padding: 0 0.2em; font-size: 0.8em; }
+
+.note { margin: 0.4rem 0; font-size: 0.95rem; }
+.problem { border: 1.5px solid var(--refuse); color: var(--refuse); padding: 0.5rem 0.6rem; margin: 0.5rem 0; border-radius: 2px; font-weight: 500; }
+.ok { color: var(--good); }
+
+/* Thumb zone: the buttons sit at the bottom of the screen. */
+.bar {
+  position: fixed; inset: auto 0 0 0;
+  background: var(--desk);
+  padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom));
+  display: flex; gap: 0.6rem; max-width: 34rem; margin: 0 auto;
+  border-top: 1.5px solid var(--line);
+}
+.btn {
+  font: inherit; font-weight: 700; font-size: 1.1rem; min-height: 3.6rem;
+  border: 2px solid var(--ink); border-radius: 3px; background: var(--white); color: var(--ink);
+  padding: 0 1rem; cursor: pointer; touch-action: manipulation;
+}
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn.yes { flex: 1; background: var(--ink); color: var(--white); }
+.btn.no { flex: 0 0 auto; }
+.btn:focus-visible, input:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
+
+.field { width: 100%; font: inherit; font-family: var(--typed); border: 1.5px solid var(--line); border-radius: 2px; background: transparent; color: var(--ink); padding: 0.5rem; }
+
+.mark { display: block; width: 100%; height: auto; max-height: 9rem; color: var(--carbon); }
+.small { font-size: 0.8rem; color: var(--print); overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
