@@ -1,7 +1,7 @@
 import { existsSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { installBundle } from "../src/claude.js";
+import { hookEntry, installBundle } from "../src/claude.js";
 import { tempDir } from "./helpers.js";
 
 const argv1 = process.argv[1];
@@ -22,5 +22,11 @@ describe("installing the hook's copy of the program", () => {
     expect(copy).toBe(join(home, "bin", "araxia.mjs"));
     expect(existsSync(copy)).toBe(true);
     expect(existsSync(join(home, "bin", "approve.html"))).toBe(true);
+  });
+});
+
+describe("the hook entry", () => {
+  it("blocks the call when the hook fails or times out, and waits up to 900 seconds for a person", () => {
+    expect(hookEntry("/x/araxia.mjs").hooks?.[0]).toMatchObject({ onFailure: "block", timeout: 900, args: ["/x/araxia.mjs", "hook"] });
   });
 });

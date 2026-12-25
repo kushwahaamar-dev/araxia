@@ -1,29 +1,79 @@
-# Araxia claims matrix
+# Claims
 
-Everything we say on stage, in the video, and on Devpost must appear in the
-left column. Anything in the right column is out of bounds even if a judge
-invites it.
+Each claim names the test that shows it. The right column says what we do not claim. Tests run with `npm run check` (types, lint, vitest for core, form, gate and site) and `pytest` (the band bridge) unless the test column says otherwise. Browser scripts need Python Playwright and are run by hand: `npm run test:browser -w @araxia/gate`, `python3 site/test/e2e/journey.py`, `python3 site/test/e2e/gate_phone.py`, `python3 scripts/walkthrough.py`. They use Chrome's virtual authenticator in place of a fingerprint.
 
-| We claim | Evidence | We do not claim |
+No test here used a real phone, real Touch ID or Face ID, Safari or Firefox passkeys, a Fitbit band, a real Claude Code session, a deployed server or a real Postgres server. Every claim below is limited to what was run.
+
+## The format and the checks
+
+| We claim | Test | We do not claim |
 |---|---|---|
-| Every action is approved individually with a WebAuthn passkey (user verification required) and the challenge is bound to the exact action digest. | `web/src/lib/passkeys.ts`, `web/test/approval.test.ts` | Proof of humanity. |
-| The assertion is an Ed25519 signature over a canonical (RFC 8785 style) JSON document; any field change breaks it. | `packages/verify`, `araxia-verify` CLI, 12 mutation tests | That the signature proves anything about physiology. |
-| Assertions are single-use: the nonce is claimed atomically; 8 worker threads x 25 attempts yield exactly one execution. | `web/test/core.test.ts` claim-once | Idempotency at the provider; Nessie has none, so an UNCERTAIN result blocks retry until reconciled. |
-| Presence is checked twice: at approval and again when the agent executes. | `web/src/lib/executors/run.ts` step 'presence' | That presence identifies who is wearing the band. |
-| The Fitbit Air keeps streaming its last value after removal; Araxia detects this by variation analysis and flips STALE after 8 s frozen. Measured, not assumed. | `capture/hardware_gate.md`, `capture/hr_offwrist.jsonl`, `tests/test_presence.py` | Skin-contact sensing (the device reports it unsupported). |
-| The bridge sends signed window statistics only; raw BPM never leaves the machine the band is paired to. | `bridge/envelope.py` payload fields, `web/src/lib/evidence.ts` | HIPAA compliance or any regulatory status. |
-| A per-wearer volatility model, enrolled under passkey, can force step-up when the stream is more volatile than the enrolled wearer's 99% bound. | `bridge/identity.py`, `tests/test_identity.py` | Identification of a person among many from heart rate; HRV; RR intervals (the Air sends none); any FAR/FRR figure. |
-| Gemini proposes; the server revalidates op, payee, amount and currency against its own allowlist before an action exists. Prompt injection cannot add a payee. | `web/src/lib/gemini.ts`, `web/src/app/api/propose/route.ts` | That the model is part of the trust boundary. |
-| The demo runs fully locally on `localhost` over a phone hotspot. | runbook in `README.md` | Cloud deployment as part of the security model. |
-| We reverse-mapped the GATT surface of a 2026 device and documented the sharing gate and off-wrist behaviour. | `capture/gatt_sharing_on.json`, `capture/hardware_gate.md` | Access to Fitbit's proprietary encrypted sync channel. |
-| Nessie records every transfer we post (HTTP 201, `objectCreated._id` stored as the provider ref). Its sandbox leaves seeded balances frozen; the displayed balance overlays Araxia's confirmed executions and the UI says so. | `web/src/lib/executors/nessie.ts`, `web/src/lib/nessieSettlements.ts`, `web/test/nessieSettlements.test.ts`, live probe 2026-09-13 | That Nessie moved money between accounts. |
-| The same assertion executes on Solana devnet. The memo instruction carries a commitment record: assertion nonce, sha256 of the signed action and of the full assertion, keyed HMAC commitments to the wearer id and enrolled BPM range, sha256 of the fresh presence envelope, presence/assurance state, issuer kid. Every signature links to Solscan. | `web/src/lib/commitment.ts`, `web/src/lib/executors/solana.ts`, `web/test/commitment.test.ts`, `docs/onchain.md` | Mainnet, custody, token value, or that any name, user id, or BPM value is readable on-chain. |
-| Passkey enrollment is gated on a Persona hosted inquiry (sandbox). No approved inquiry, no passkey, no money. | `web/src/lib/persona.ts`, `web/src/app/api/kyc/route.ts` | Real identity verification of the person; sandbox "Pass verification" is used in the demo. |
-| Several wearers can share one band: handoff is explicit and passkey-gated; a stream break followed by a different-looking wearer halts approvals until someone switches. | `bridge/wearers.py`, `tests/test_wearers.py`, `web/src/lib/wearers.ts` | That BPM tells us who is wearing the band. It is a hint that can only halt. |
+| A receipt is the action plus the passkey's own WebAuthn response. No server signs it. | `packages/core/test/receipt.test.ts` (a receipt passes every check with ES256 and EdDSA) | That the person understood what they signed. |
+| The verifier rebuilds the challenge from the action it expects, not from the receipt. A receipt whose signature belongs to another action is refused. | `receipt.test.ts` ("refused when the expected action is another one with the same signature"), vectors `changed-action`, `response-for-another-action` | Anything about an action the verifier did not build itself. `araxia verify` and `/verify` with no expected action check the receipt alone. |
+| Changing any single byte of a receipt makes it fail. | `receipt.test.ts` ("breaks a receipt at every single byte of its JSON", and at every character of the base64url text) | |
+| Each of 38 bad vectors fails exactly the check it names, and 5 good vectors pass. The checks run in a fixed order and each fails with its own sentence. | `packages/core/test/vectors.test.ts` | That another implementation agrees. We have one implementation. |
+| One canonical form: RFC 8785 JSON, a strict parser (no duplicate keys, no trailing data), one spelling of base64url. | `canonical.test.ts`, vectors `duplicated-keys`, `non-canonical-json-*`, `padded-base64` | Binary request bodies. Bodies must be text. |
+| Signatures are checked under the algorithm the key was pinned with (ES256, RS256, EdDSA). DER signatures are accepted in one encoding only. | `der.test.ts`, `enroll.test.ts`, vector `algorithm-confusion` | Attestation. Registration uses "none", so enrollment alone does not prove the device holds the key. The first signed approval does. |
+| An action that cannot be shown plainly is flagged: unknown kind or field, control and direction-changing characters, invisible characters, mixed alphabets in one word, non-ASCII or credential-carrying addresses. | `packages/core/test/action.test.ts` ("what cannot be shown plainly"), vectors `direction-override-in-payee`, `lookalike-letters-in-payee`, `control-character-in-memo`, `unknown-kind`, `unknown-field` | That every confusable string is caught. Look-alikes inside one alphabet pass. |
 
-## Trust boundary, stated plainly
-- Root of trust: the passkey and the issuer's Ed25519 key.
-- Condition: fresh READY evidence from an enrolled bridge key.
-- The bridge is a trusted collector. A compromised bridge can fabricate statistics. Envelope signatures stop network replay and tampering; they do not prove the sensor.
-- The wearer model only lowers assurance (step-up). It never grants.
-- No TEE. Isolated signer today; attestation is documented future work.
+## The approval page
+
+| We claim | Test | We do not claim |
+|---|---|---|
+| The page computes the challenge from the action it shows. It disables the approve button for a direction override, a zero-width space, mixed alphabets, an unknown kind, an extra field and an expired request, and writes hidden characters as `[U+202E]`. | `packages/gate/test/browser/page_safety.py` (12 checks, by hand) | That a person reads what is shown. |
+| The page is one file with a content security policy that allows only its own script and style. Its SHA-256 is published, printed when the gate opens it, and the site serves the same bytes for `/approve` and `/pair`. | `packages/gate/test/page.test.ts`, `site/test/build.test.ts` | That a phone checks the hash. The phone loads the page from the site, and nothing on the phone compares it to the published hash. |
+| Pairing a phone and every later question reach the phone through the mailbox, and the phone can approve or refuse with a note. | `packages/gate/test/browser/phone.py` (5), `site/test/e2e/gate_phone.py` (5) against the site's mailbox | Web Push. The phone page has to be open. |
+
+## The gate
+
+| We claim | Test | We do not claim |
+|---|---|---|
+| The gate carries out an approval once. Twelve separate processes racing for one nonce give one winner, and a claim is never released. | `packages/gate/test/state.test.ts`, `carry.test.ts` ("runs the approved argument list once, and the second try is refused") | Idempotency at whatever the command talks to. A crash after the claim spends the approval. |
+| It runs exactly the approved argument list, from the approved folder, without a shell. A different command or folder under the same receipt is refused. | `carry.test.ts` | |
+| A commit, a newly dirty file, an edit to an already dirty file, a swapped script, a replaced program or a moved folder between approval and run stops the run and spends the approval. | `packages/gate/test/plan.test.ts`, `carry.test.ts`, `hook.py` ("a change after approval blocks the run") | A change in the microseconds between the last comparison and `exec`. |
+| It refuses a receipt from a key it never pinned, one that has expired, and one made for another machine. | `carry.test.ts` | |
+| It shows an answer for exactly the action it built. A signature over a different amount is refused and the failing check is named. | `packages/gate/test/ask.test.ts` | |
+| Two refusals in a row pause asking for five minutes. One question is open at a time across all processes. | `ask.test.ts`, `state.test.ts` ("one question at a time"), `local.py` | That this stops a tired person approving a flood. We did not measure that. |
+| The localhost page server listens on 127.0.0.1, rejects a wrong `Host` header (DNS rebinding), needs a token that travels in the URL fragment, rejects cross-site fetches and wrong origins, and takes one answer. | `packages/gate/test/local.test.ts` | |
+| The mailbox sees random ids, sizes and times. Messages are sealed with the direction, number and mailbox id as authenticated data, so a mailbox cannot swap, replay or edit one, and an oversized answer is rejected. | `packages/core/test/mailbox.test.ts`, `packages/gate/test/mailbox.test.ts` ("a hostile mailbox") | That a mailbox cannot lose or delay messages. It can. |
+| `araxia request` adds secrets at the last moment, shows them by name only, removes them from the answer, and does not follow redirects. | `packages/gate/test/request.test.ts` | That an agent with another path to the same secrets is stopped. |
+| The state folder is private to the user. Config updates from many processes lose nothing. | `state.test.ts` | |
+| `araxia export` prints a receipt with the pinned key it was signed by, and refuses a receipt from an unpinned key. | `packages/gate/test/cli.test.ts` | |
+
+## The hook
+
+| We claim | Test | We do not claim |
+|---|---|---|
+| The hook guards by the parsed command: shells, pipes, subshells, `sudo`, `env`, `sh -c`, `eval`, script files, `package.json` scripts and git aliases are looked through, and anything unreadable counts as guarded. About 70 phrasings must wait and 24 must pass. | `packages/gate/test/guard.test.ts` | That every way of running a command is seen. An alias or function that shadows a program that exists on `PATH`, and an interpreter that builds a command string at run time, are not. |
+| A guarded command is rewritten to `araxia run --ticket N` after approval. It runs once, a second try is refused, a refusal denies with the person's note, and a chain is shown whole. | `packages/gate/test/browser/hook.py` (14, by hand), `scripts/walkthrough.py` | That a real Claude Code session loads the hook. We sent the hook the JSON that Claude Code documents and read its answer. |
+| File tools are denied access to the state folder, including through a symlink. | `cli.test.ts`, `hook.py` | That an agent with a shell outside the hook cannot edit the folder. See THREATS.md. |
+| The hook blocks when it cannot read its input or has no config, and the entry `araxia setup` adds says `onFailure: "block"` with a 900 second timeout. | `cli.test.ts`, `claude.test.ts` | That `onFailure` behaves as the Claude Code documentation says. We read it, and we did not test it in Claude Code. |
+| `araxia setup` keeps a copy of the program in the state folder, also when started through the link that `npx` makes. | `packages/gate/test/claude.test.ts`, `scripts/walkthrough.py` | |
+
+## The till on the site
+
+| We claim | Test | We do not claim |
+|---|---|---|
+| The till knows only the key pinned from the visit's own registration, the orders it built, and the clock. It rebuilds the order, verifies, then claims the single-use number. | `site/test/till.test.ts` | That the till is a real shop. It moves no money. |
+| A changed amount, a different payee, an approval used for another order, an expired approval and a signature from a key the visit did not pin are each refused. A refused changed amount burns nothing. | `till.test.ts`, `site/test/e2e/journey.py` | |
+| Ten simultaneous payments of one approval pay once, on memory and on Postgres through PGlite, and through the `pg` driver over sockets with eight connections. | `till.test.ts`, `site/test/store.test.ts`, `site/test/pgdriver.test.ts` | Behaviour on a real Postgres server. |
+| Rate limits need no login: one counter per hashed address and one shared ceiling. Everything stored expires after an hour. | `site/test/limits.test.ts`, `store.test.ts` | |
+| The page works without passkey support (recorded run, labelled as recorded), without JavaScript, with reduced motion, by keyboard, and at 200 and 400 percent zoom. | `site/test/e2e/extras.py` (by hand; the no-passkey case ran in Chromium, Firefox and WebKit) | Passkeys in Safari or Firefox. |
+
+## The band
+
+| We claim | Test | We do not claim |
+|---|---|---|
+| A Fitbit Air that is taken off keeps repeating its last heart rate. In our capture the same number came for 168 seconds. | `capture/hr_offwrist.jsonl`, `docs/band.md` (table printed by `python -m analysis.measure`, checked by `tests/test_band_doc.py`) | That other Air units or firmware do the same. We have one band. |
+| The bridge reports READY when the value changed within 15 seconds (`tests/test_presence.py`). On 66 other wearers (Fitbit Charge 6, public data) 15 seconds refuses 1.87% of worn time; 8 seconds refused 6.89%. | `docs/band.md`, `tests/test_band_doc.py`, `tests/test_presence.py` | That this holds for the Air, for movement, or for other people. |
+| The gate only asks the bridge, over a socket in a folder that must be owned by the user and mode 0700. A missing bridge, an odd answer, a late answer, a recording, or any state but READY refuses. Presence can refuse and can never approve. | `packages/gate/test/presence.test.ts` (against the real Python bridge playing a recording), `packages/gate/test/carry.test.ts`, `tests/test_server.py` | That presence shows who wears the band. |
+| A replayed recording, a made-up pulse, someone else wearing the band, a quick hand-over all read READY. | `tests/test_limits.py` | That any of them is detected. They are not. |
+| Heart data stays on the machine. The bridge's answer holds a state and two durations. | `tests/test_server.py`, `tests/test_limits.py` | |
+| The Bluetooth reader (`bridge/band.py`) works with a band. | No test. | We did not run it against a band. |
+
+## What we do not claim anywhere
+
+- That a person understood what they approved, or that approving was wise. Studies of people approving agent actions find refusals in a few percent of requests, and we measured nothing about people.
+- That a model, a classifier or a heart rate protects anyone. No model is in the trust boundary and the gate contains none.
+- That an agent running as you, with a shell outside the hook, is stopped. See THREATS.md.
+- That any of this was tested on a phone, a band, Safari, Firefox, a real Claude Code session or a deployed site.

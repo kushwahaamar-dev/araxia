@@ -2,7 +2,7 @@
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in Araxia (passkey binding, evidence signature verification, wearable presence attestation, or atomic execution), do not open a public GitHub issue.
+If you discover a security vulnerability in Araxia (receipt verification, the gate, the mailbox, the site, or the band bridge), do not open a public GitHub issue.
 
 Report it through GitHub: Security tab of this repository, "Report a vulnerability" (private).
 
