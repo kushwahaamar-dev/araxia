@@ -1,5 +1,5 @@
 import { randomBytes as nodeRandom } from "node:crypto";
-import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseJson, toB64u, type PinnedKey } from "@araxia/core";
@@ -120,7 +120,9 @@ export function withFileLock<T>(lockFile: string, body: () => T): T {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
       if (Date.now() - statSync(lockFile).mtimeMs > 10_000) {
         try {
-          renameSync(lockFile, `${lockFile}.stale.${process.pid}`);
+          const aside = `${lockFile}.stale.${process.pid}`;
+          renameSync(lockFile, aside);
+          rmSync(aside, { force: true });
         } catch {
           /* someone else removed it first */
         }
@@ -131,11 +133,7 @@ export function withFileLock<T>(lockFile: string, body: () => T): T {
   try {
     return body();
   } finally {
-    try {
-      renameSync(lockFile, `${lockFile}.done.${process.pid}`);
-    } catch {
-      /* already gone */
-    }
+    rmSync(lockFile, { force: true });
   }
 }
 

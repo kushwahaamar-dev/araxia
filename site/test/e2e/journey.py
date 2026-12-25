@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:42030"
+BASE = os.environ.get("ARAXIA_SITE", "http://localhost:42030")
 shots = Path(sys.argv[1])
 shots.mkdir(parents=True, exist_ok=True)
 width, height = int(sys.argv[2]) if len(sys.argv) > 2 else 390, int(sys.argv[3]) if len(sys.argv) > 3 else 844

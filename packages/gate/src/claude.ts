@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { writeFileAtomic } from "./state.js";
 
@@ -16,7 +16,8 @@ interface Settings {
 
 /** Where the hook points: a copy of this bundle and the page, kept in araxia's own folder so npx's cache can be cleared. */
 export function installBundle(home: string): string {
-  const self = process.argv[1] ?? "";
+  // npx starts the program through a link in node_modules/.bin, so follow it to the real file
+  const self = realpathSync(process.argv[1] ?? "");
   if (!self.endsWith(".mjs")) throw new Error("The hook can only be installed from the built araxia command (araxia.mjs).");
   const bin = join(home, "bin");
   mkdirSync(bin, { recursive: true, mode: 0o700 });

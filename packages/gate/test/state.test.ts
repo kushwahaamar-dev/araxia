@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { withAskLock } from "../src/lock.js";
@@ -99,5 +99,14 @@ describe("one question at a time", () => {
     const old = new Date(Date.now() - 3_600_000);
     utimesSync(lock, old, old);
     expect(await withAskLock(r.home, 300, 60_000, () => Promise.resolve("yes"))).toBe("yes");
+  });
+});
+
+describe("lock files", () => {
+  it("leaves nothing behind after a config update", async () => {
+    const r = await rig();
+    updateConfig(() => undefined, r.home);
+    updateConfig(() => undefined, r.home);
+    expect(readdirSync(r.home).filter((f) => f.startsWith("config.lock"))).toEqual([]);
   });
 });
