@@ -9,6 +9,8 @@ export interface Word {
 
 export interface Parsed {
   commands: Word[][];
+  /** Words that follow a redirection such as > or <, which belong to no command's argument list. */
+  targets: Word[];
   /** Reasons the text could not be read completely. Anything listed here counts as guarded. */
   opaque: string[];
 }
@@ -67,11 +69,12 @@ function substitutionsIn(text: string, out: Parsed, depth: number): void {
 
 function merge(into: Parsed, from: Parsed): void {
   into.commands.push(...from.commands);
+  into.targets.push(...from.targets);
   into.opaque.push(...from.opaque);
 }
 
 export function parseShell(src: string, depth = 0): Parsed {
-  const out: Parsed = { commands: [], opaque: [] };
+  const out: Parsed = { commands: [], targets: [], opaque: [] };
   if (depth > MAX_DEPTH) {
     out.opaque.push("commands nested too deeply");
     return out;
@@ -80,17 +83,23 @@ export function parseShell(src: string, depth = 0): Parsed {
   let buf = "";
   let has = false;
   let dyn = false;
+  let pattern = false;
   let skipNext = false;
   const heredocs: { delim: string; strip: boolean; quoted: boolean }[] = [];
 
   const endWord = (): void => {
     if (has) {
-      if (skipNext) skipNext = false;
-      else words.push({ text: buf, dynamic: dyn });
+      // [ and [[ are the test command, not a pattern
+      const word = { text: buf, dynamic: dyn || (pattern && !/^\[\[?$|^\]\]?$/.test(buf)) };
+      if (skipNext) {
+        skipNext = false;
+        out.targets.push(word);
+      } else words.push(word);
     }
     buf = "";
     has = false;
     dyn = false;
+    pattern = false;
   };
   const endCommand = (): void => {
     endWord();
@@ -131,13 +140,13 @@ export function parseShell(src: string, depth = 0): Parsed {
       }
     } else if (c === "'") {
       const end = skipQuoted(src, i, "'");
-      if (end < 0) return { commands: out.commands, opaque: [...out.opaque, "an unclosed quote"] };
+      if (end < 0) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed quote"] };
       buf += src.slice(i + 1, end);
       has = true;
       i = end;
     } else if (c === '"') {
       const end = skipQuoted(src, i, '"');
-      if (end < 0) return { commands: out.commands, opaque: [...out.opaque, "an unclosed quote"] };
+      if (end < 0) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed quote"] };
       const inner = src.slice(i + 1, end);
       for (let j = 0; j < inner.length; j++) {
         const d = inner[j]!;
@@ -146,14 +155,14 @@ export function parseShell(src: string, depth = 0): Parsed {
           j++;
         } else if (d === "$" && inner[j + 1] === "(") {
           const close = matchParen(inner, j + 1);
-          if (close < 0) return { commands: out.commands, opaque: [...out.opaque, "an unclosed $("] };
+          if (close < 0) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed $("] };
           merge(out, parseShell(inner.slice(j + 2, close), depth + 1));
           buf += inner.slice(j, close + 1);
           dyn = true;
           j = close;
         } else if (d === "`") {
           const close = matchBacktick(inner, j);
-          if (close < 0) return { commands: out.commands, opaque: [...out.opaque, "an unclosed backtick"] };
+          if (close < 0) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed backtick"] };
           merge(out, parseShell(inner.slice(j + 1, close), depth + 1));
           buf += inner.slice(j, close + 1);
           dyn = true;
@@ -165,9 +174,22 @@ export function parseShell(src: string, depth = 0): Parsed {
       }
       has = true;
       i = end;
+    } else if (c === "$" && src[i + 1] === "'") {
+      // $'...' decodes escapes such as \x70, so the text here is not what the shell will see
+      let end = i + 2;
+      while (end < src.length && src[end] !== "'") end += src[end] === "\\" ? 2 : 1;
+      if (end >= src.length) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed quote"] };
+      buf += src.slice(i, end + 1);
+      has = true;
+      dyn = true;
+      i = end;
+    } else if (c === "$" && src[i + 1] === '"') {
+      dyn = true;
+      buf += c;
+      has = true;
     } else if (c === "$" && src[i + 1] === "(") {
       const close = matchParen(src, i + 1);
-      if (close < 0) return { commands: out.commands, opaque: [...out.opaque, "an unclosed $("] };
+      if (close < 0) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed $("] };
       merge(out, parseShell(src.slice(i + 2, close), depth + 1));
       buf += src.slice(i, close + 1);
       has = true;
@@ -175,7 +197,7 @@ export function parseShell(src: string, depth = 0): Parsed {
       i = close;
     } else if (c === "`") {
       const close = matchBacktick(src, i);
-      if (close < 0) return { commands: out.commands, opaque: [...out.opaque, "an unclosed backtick"] };
+      if (close < 0) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed backtick"] };
       merge(out, parseShell(src.slice(i + 1, close), depth + 1));
       buf += src.slice(i, close + 1);
       has = true;
@@ -219,7 +241,7 @@ export function parseShell(src: string, depth = 0): Parsed {
       endWord();
       if (src[i + 1] === "(") {
         const close = matchParen(src, i + 1);
-        if (close < 0) return { commands: out.commands, opaque: [...out.opaque, "an unclosed process substitution"] };
+        if (close < 0) return { commands: out.commands, targets: out.targets, opaque: [...out.opaque, "an unclosed process substitution"] };
         merge(out, parseShell(src.slice(i + 2, close), depth + 1));
         words.push({ text: src.slice(i, close + 1), dynamic: true });
         i = close;
@@ -228,6 +250,8 @@ export function parseShell(src: string, depth = 0): Parsed {
         skipNext = true;
       }
     } else {
+      if (c === "*" || c === "?" || c === "[") pattern = true;
+      else if (c === "{" && /^\{[^}]*(,|\.\.)/.test(src.slice(i))) dyn = true;
       buf += c;
       has = true;
     }
