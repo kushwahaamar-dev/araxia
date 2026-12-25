@@ -65,9 +65,6 @@ class PresenceTracker:
         self._last_change_t: float | None = None
         self._connected = False
 
-    def connected(self) -> None:
-        self._connected = True
-
     def disconnected(self) -> None:
         self._connected = False
         self._obs.clear()

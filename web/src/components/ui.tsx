@@ -147,12 +147,3 @@ export function SolscanLink({
     </a>
   );
 }
-
-export function KV({ k, children }: { k: string; children: ReactNode }) {
-  return (
-    <div className="kv flex flex-col gap-px">
-      <dt>{k}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}

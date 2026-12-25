@@ -13,7 +13,6 @@ def load(name: str) -> list[tuple[float, int]]:
 
 def replay(name: str) -> list[tuple[float, Presence]]:
     tracker = PresenceTracker()
-    tracker.connected()
     states = []
     for t, bpm in load(name):
         tracker.observe(bpm, t)

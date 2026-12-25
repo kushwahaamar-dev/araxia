@@ -177,13 +177,3 @@ export function copyLatestEvidenceTo(userId: string): void {
       row.distinct_values_30s,
     );
 }
-
-export function evidenceByDigest(digest: string): EvidenceView | null {
-  const row = getDb()
-    .prepare(
-      `SELECT digest, presence, drift, received_at, latest_age_ms, frozen_for_ms, distinct_values_30s
-       FROM evidence WHERE digest = ?`,
-    )
-    .get(digest) as EvidenceView | undefined;
-  return row ?? null;
-}

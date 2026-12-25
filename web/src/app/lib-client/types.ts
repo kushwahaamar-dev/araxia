@@ -229,7 +229,3 @@ export interface Verdict {
   ok: boolean;
   reason: string;
 }
-
-export interface ApiError {
-  error: string;
-}

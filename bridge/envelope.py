@@ -60,10 +60,6 @@ def canonical_bytes(obj: dict[str, Any]) -> bytes:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
-def payload_digest(payload_bytes: bytes) -> str:
-    return hashlib.sha256(payload_bytes).hexdigest()
-
-
 class BridgeSigner:
     def __init__(self, seed: bytes) -> None:
         if len(seed) != 32:

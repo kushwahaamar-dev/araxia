@@ -1,11 +1,12 @@
 import base64
+import hashlib
 import json
 from pathlib import Path
 
 import pytest
 from nacl.exceptions import BadSignatureError
 
-from bridge.envelope import BridgeSigner, EvidencePayload, canonical_bytes, payload_digest, verify
+from bridge.envelope import BridgeSigner, EvidencePayload, canonical_bytes, verify
 
 VECTORS = Path(__file__).resolve().parent / "vectors" / "envelopes.json"
 
@@ -86,6 +87,6 @@ def test_vectors_match_python_implementation():
         payload = EvidencePayload(**vec["payload"])
         env = signer.sign(payload)
         assert env.payload == vec["payload_canonical"]
-        assert payload_digest(env.payload.encode()) == vec["payload_sha256"]
+        assert hashlib.sha256(env.payload.encode()).hexdigest() == vec["payload_sha256"]
         assert env.sig == vec["sig_b64"]
         assert len(base64.b64decode(env.sig)) == 64

@@ -102,7 +102,7 @@ take the band off and watch the approval blocker appear within ~8 s.
 
 ```bash
 npm test                 # @araxia/verify (30) + web (90)
-python -m pytest         # bridge (45)
+python -m pytest         # bridge (44)
 ```
 
 ## Layout

@@ -30,7 +30,6 @@ MODEL_VERSION = "m1"
 Z99 = 2.576
 MIN_ENROLL_SECONDS = 300.0
 MIN_ENROLL_PACKETS = 240
-MAX_ADAPT_WEIGHT = 0.05
 WINDOW_S = 20.0
 
 
@@ -63,13 +62,6 @@ class Gaussian:
         """99% interval for the mean of k fresh samples, posterior-inflated by 1/n."""
         sd = math.sqrt(self.var * (1.0 / max(k, 1) + 1.0 / self.n))
         return self.mean - Z99 * sd, self.mean + Z99 * sd
-
-    def blend(self, other: Gaussian, weight: float) -> None:
-        w = min(max(weight, 0.0), MAX_ADAPT_WEIGHT)
-        new_mean = (1 - w) * self.mean + w * other.mean
-        self.m2 = (1 - w) * self.m2 + w * other.m2
-        self.mean = new_mean
-        self.n = (1 - w) * self.n + w * other.n
 
 
 @dataclass
@@ -173,20 +165,6 @@ class WearerModel:
     def level_shift(self, f: WindowFeatures) -> bool:
         lo, hi = self.level.predictive_interval(1)
         return not lo <= f.level_median <= hi
-
-    def adapt(self, series: list[tuple[float, int]], weight: float = MAX_ADAPT_WEIGHT) -> None:
-        """Blend accepted, executed windows into the model. Never call after a denial."""
-        feats = [f for f in (features(w) for w in _split_windows(series, WINDOW_S)) if f is not None]
-        if len(feats) < 2:
-            return
-        self.level.blend(Gaussian.fit([f.level_median for f in feats]), weight)
-        self.change_rate.blend(Gaussian.fit([f.change_rate for f in feats]), weight)
-        plateau = [f.log_plateau_mean for f in feats if not math.isnan(f.log_plateau_mean)]
-        step = [f.log_step_mean for f in feats if not math.isnan(f.log_step_mean)]
-        if len(plateau) >= 2:
-            self.log_plateau.blend(Gaussian.fit(plateau), weight)
-        if len(step) >= 2:
-            self.log_step.blend(Gaussian.fit(step), weight)
 
     def save(self, path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
