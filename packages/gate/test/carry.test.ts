@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { newKey } from "../../core/test/authenticator.js";
@@ -87,20 +88,36 @@ describe("carrying out an approval", () => {
   });
 });
 
+function bridgeAnswering(home: string, state: string, source = "live"): Promise<() => Promise<void>> {
+  const path = join(home, "band.sock");
+  const server = createServer((c) => {
+    c.once("data", () => c.end(JSON.stringify({ v: 1, source, state, flat_ms: 0, age_ms: 100 }) + "\n"));
+  });
+  return new Promise((done) => {
+    server.listen(path, () => {
+      chmodSync(path, 0o600);
+      done(() => new Promise<void>((closed) => server.close(() => { closed(); })));
+    });
+  });
+}
+
 describe("presence", () => {
-  it("only stops things: required means no reading, a stale reading or a bad reading refuses, and nothing is claimed", async () => {
+  it("only stops things: no bridge, a flat band or a recording refuse and claim nothing; a worn band lets it run", async () => {
     const { r, dir, marker } = await setup();
     r.cfg.presence = "required";
     saveConfig(r.cfg, r.home);
     const ticket = await approvedTicket(r, ["touch", marker], dir);
-    expect((await carryRun(ticket, r.cfg, r.home)).sentence).toMatch(/no presence reading/);
-    writeFileSync(join(r.home, "presence.json"), JSON.stringify({ presence: "READY", at: Date.now() / 1000 - 60 }));
-    expect((await carryRun(ticket, r.cfg, r.home)).sentence).toMatch(/not recent/);
-    writeFileSync(join(r.home, "presence.json"), JSON.stringify({ presence: "OFF_WRIST", at: Date.now() / 1000 }));
-    expect((await carryRun(ticket, r.cfg, r.home)).sentence).toMatch(/OFF_WRIST/);
+    expect((await carryRun(ticket, r.cfg, r.home)).sentence).toMatch(/no band bridge is running/);
+    let stop = await bridgeAnswering(r.home, "FLAT");
+    expect((await carryRun(ticket, r.cfg, r.home)).sentence).toMatch(/does not look worn/);
+    await stop();
+    stop = await bridgeAnswering(r.home, "READY", "recorded");
+    expect((await carryRun(ticket, r.cfg, r.home)).sentence).toMatch(/recording/);
+    await stop();
     expect(unfinishedClaims(r.home)).toEqual([]);
-    writeFileSync(join(r.home, "presence.json"), JSON.stringify({ presence: "READY", at: Date.now() / 1000 }));
+    stop = await bridgeAnswering(r.home, "READY");
     expect((await carryRun(ticket, r.cfg, r.home)).ran).toBe(true);
+    await stop();
   });
   it("is not consulted when off", async () => {
     const { r, ticket } = await setup();

@@ -1,90 +1,104 @@
 import json
 from pathlib import Path
 
-from bridge.presence import Presence, PresenceTracker
+from bridge.presence import FLAT_LIMIT_S, PresenceTracker, State
 
 CAPTURE = Path(__file__).resolve().parents[1] / "capture"
 
 
 def load(name: str) -> list[tuple[float, int]]:
-    rows = [json.loads(line) for line in (CAPTURE / name).read_text().splitlines() if line]
+    rows = [json.loads(line) for line in (CAPTURE / f"hr_{name}.jsonl").read_text().splitlines() if line]
     return [(r["t"], r["bpm"]) for r in rows]
 
 
-def replay(name: str) -> list[tuple[float, Presence]]:
-    tracker = PresenceTracker()
+def replay(name: str, limit: float = FLAT_LIMIT_S) -> list[tuple[float, State]]:
+    tracker = PresenceTracker(limit)
     states = []
     for t, bpm in load(name):
         tracker.observe(bpm, t)
-        states.append((t, tracker.presence(t)))
+        states.append((t, tracker.read(t).state))
     return states
 
 
-def test_worn_capture_reaches_ready_and_stays_there():
-    states = replay("hr_worn_4.jsonl")
-    first_ready = next(t for t, s in states if s is Presence.READY)
-    first_t = states[0][0]
-    assert first_ready - first_t <= 5.0
-    after = [s for t, s in states if t >= first_ready]
-    assert all(s is Presence.READY for s in after)
+def test_nothing_heard_is_offline() -> None:
+    assert PresenceTracker().read(5.0).state is State.OFFLINE
 
 
-def test_offwrist_capture_goes_stale_and_never_recovers():
-    states = replay("hr_offwrist.jsonl")
-    first_stale = next(t for t, s in states if s is Presence.STALE)
-    # last value change at 18.7 s; frozen rule fires frozen_stale_s later (~8 s)
-    assert 26.0 <= first_stale <= 28.0
-    assert all(s is Presence.STALE for t, s in states if t >= first_stale)
+def test_first_packet_warms_until_the_value_changes() -> None:
+    tracker = PresenceTracker()
+    tracker.observe(70, 0.0)
+    tracker.observe(70, 1.0)
+    assert tracker.read(1.0).state is State.WARMING
+    tracker.observe(71, 2.0)
+    assert tracker.read(2.0).state is State.READY
 
 
-def test_rewear_capture_warms_then_becomes_ready():
-    states = replay("hr_rewear.jsonl")
-    assert states[0][1] is Presence.WARMING
-    # Re-wear carries the frozen last value for ~21 s; with an 8 s freeze gate
-    # that stretch correctly goes STALE before live variation returns.
-    first_ready = next(t for t, s in states if s is Presence.READY)
-    assert first_ready < 30.0
-    assert states[-1][1] is Presence.READY
-    assert any(s is Presence.STALE for _, s in states)
+def test_limit_is_inclusive_and_a_change_resets_it() -> None:
+    tracker = PresenceTracker(10.0)
+    tracker.observe(70, 0.0)
+    tracker.observe(71, 1.0)
+    for t in range(2, 11):
+        tracker.observe(71, float(t))
+    assert tracker.read(10.9).state is State.READY
+    tracker.observe(71, 11.0)
+    assert tracker.read(11.0).state is State.FLAT
+    tracker.observe(72, 12.0)
+    assert tracker.read(12.0).state is State.READY
 
 
-def test_packet_gap_becomes_stale_then_disconnected():
+def test_silence_then_offline() -> None:
     tracker = PresenceTracker()
     for i, bpm in enumerate([70, 71, 70, 72]):
         tracker.observe(bpm, float(i))
-    assert tracker.presence(3.5) is Presence.READY
-    assert tracker.presence(6.5) is Presence.STALE
-    assert tracker.presence(13.5) is Presence.DISCONNECTED
+    assert tracker.read(3.5).state is State.READY
+    assert tracker.read(6.5).state is State.SILENT
+    assert tracker.read(13.5).state is State.OFFLINE
 
 
-def test_explicit_disconnect_clears_state():
+def test_disconnect_forgets_everything() -> None:
     tracker = PresenceTracker()
-    tracker.observe(70, 0.0)
-    tracker.observe(71, 1.0)
+    for i, bpm in enumerate([70, 71, 70]):
+        tracker.observe(bpm, float(i))
     tracker.disconnected()
-    assert tracker.presence(1.5) is Presence.DISCONNECTED
-    tracker.observe(72, 2.0)
-    assert tracker.presence(2.5) is Presence.WARMING
+    assert tracker.read(2.5).state is State.OFFLINE
+    tracker.observe(80, 3.0)
+    assert tracker.read(3.0).state is State.WARMING
 
 
-def test_implausible_values_do_not_count_as_variation():
+def test_values_outside_30_to_220_and_late_packets_are_ignored() -> None:
     tracker = PresenceTracker()
-    for i in range(5):
-        tracker.observe(70 if i % 2 == 0 else 300, float(i))
-    # Only the valid 70s count; no second distinct value yet → WARMING, not READY.
-    assert tracker.presence(4.5) is Presence.WARMING
-    assert tracker.stats(4.5).valid_ratio == 0.6
-    assert tracker.stats(4.5).distinct_values_30s == 1
+    tracker.observe(70, 1.0)
+    tracker.observe(0, 2.0)
+    tracker.observe(255, 3.0)
+    tracker.observe(75, 0.5)
+    reading = tracker.read(3.0)
+    assert reading.state is State.WARMING
+    assert reading.age_s == 2.0
 
 
-def test_stats_shape_on_worn_capture():
-    tracker = PresenceTracker()
-    rows = load("hr_worn_4.jsonl")
-    for t, bpm in rows:
-        tracker.observe(bpm, t)
-    s = tracker.stats(rows[-1][0] + 0.5)
-    assert s.presence is Presence.READY
-    assert 950 <= s.median_gap_ms <= 1100
-    assert s.max_gap_ms < 1500
-    assert s.distinct_values_30s >= 2
-    assert s.frozen_for_ms < 8_000
+def test_worn_capture_is_ready_and_never_flat() -> None:
+    states = replay("worn_4")
+    assert states[0][1] is State.WARMING
+    assert all(s is State.READY for _, s in states[2:])
+
+
+def test_taken_off_capture_goes_flat_after_the_limit_and_stays() -> None:
+    rows = load("offwrist")
+    last_change = max(rows[i][0] for i in range(1, len(rows)) if rows[i][1] != rows[i - 1][1])
+    states = replay("offwrist")
+    first_flat = next(t for t, s in states if s is State.FLAT)
+    assert FLAT_LIMIT_S <= first_flat - last_change <= FLAT_LIMIT_S + 1.1
+    assert all(s is State.FLAT for t, s in states if t >= first_flat)
+
+
+def test_put_back_on_capture_repeats_the_old_value_then_recovers() -> None:
+    states = replay("rewear")
+    assert states[0][1] is State.WARMING
+    first_ready = next(t for t, s in states if s is State.READY)
+    assert first_ready - states[0][0] > 15.0  # nothing moved for the first 21 s
+    assert states[-1][1] is State.READY
+
+
+def test_the_old_eight_second_limit_flags_the_wearers_own_capture() -> None:
+    assert any(s is State.FLAT for _, s in replay("rewear", 8.0)[22:])
+    assert all(s is State.READY for _, s in replay("rewear")[22:])

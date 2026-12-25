@@ -26,5 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install bleak pynacl pytest
+      - run: pip install bleak pytest ruff mypy
+      - run: ruff check .
+      - run: mypy --strict bridge analysis tests
       - run: python -m pytest -q

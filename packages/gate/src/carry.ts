@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decodeReceipt, verify, type RunAction } from "@araxia/core";
+import { allowRecordedFromEnv, checkPresence } from "./presence.js";
 import { cleanEnv, differs, type RunPlan } from "./plan.js";
 import { appendLog, claimNonce, requireConfig, stateDir, ticketFile, type Config } from "./state.js";
 import { say } from "./terminal.js";
@@ -13,22 +14,11 @@ export interface Ticket {
   plan: RunPlan;
 }
 
-const PRESENCE_MAX_AGE_SECONDS = 10;
-
-/** Reads what the band's bridge last wrote. Presence can only stop an action, never allow one. */
-export function presenceProblem(cfg: Config, home = stateDir()): string | null {
+/** Asks the band bridge on this machine. Presence can only stop an action, never allow one. */
+export async function presenceProblem(cfg: Config, home = stateDir()): Promise<string | null> {
   if (cfg.presence !== "required") return null;
-  const file = join(home, "presence.json");
-  if (!existsSync(file)) return "This machine requires the band to be on your wrist, and no presence reading exists.";
-  try {
-    const p = JSON.parse(readFileSync(file, "utf8")) as { presence?: string; at?: number };
-    const age = Date.now() / 1000 - (p.at ?? 0);
-    if (p.presence !== "READY") return `This machine requires the band to be on your wrist, and the last reading was ${String(p.presence)}.`;
-    if (age > PRESENCE_MAX_AGE_SECONDS || age < -2) return "This machine requires the band to be on your wrist, and the last reading is not recent.";
-    return null;
-  } catch {
-    return "The presence reading could not be read.";
-  }
+  const verdict = await checkPresence({ socketPath: join(home, "band.sock"), allowRecorded: allowRecordedFromEnv() });
+  return verdict.ok ? null : `This machine requires the band to be on your wrist, and ${verdict.reason}.`;
 }
 
 export interface Carried {
@@ -59,7 +49,7 @@ export async function carryRun(ticket: Ticket, cfg = requireConfig(), home = sta
   });
   if (!verdict.ok) return blocked(`The approval does not hold: ${verdict.checks.filter((c) => c.status === "fail").map((c) => c.sentence).join(" ")}`);
   if (action.for !== cfg.executor) return blocked("This approval was made for a different machine.");
-  const presence = presenceProblem(cfg, home);
+  const presence = await presenceProblem(cfg, home);
   if (presence) return blocked(presence);
   if (realpathSync(process.cwd()) !== action.cwd) return blocked(`This approval is for the folder ${action.cwd}, and the command was started somewhere else.`);
 

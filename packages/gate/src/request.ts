@@ -50,7 +50,7 @@ export async function sendApproved(cfg: Config, action: RequestAction, receiptTe
   const key = cfg.keys.find((k) => k.key.credentialId === receipt.response.credentialId);
   const verdict = await verify(receiptText, { expected: action, keys: key ? [key.key] : [], rpIds: key ? [key.rpId] : [], origins: key ? [key.origin] : [], now: Date.now() });
   if (!verdict.ok) throw new RequestError(`The approval does not hold: ${verdict.checks.filter((c) => c.status === "fail").map((c) => c.sentence).join(" ")}`);
-  const presence = presenceProblem(cfg, home);
+  const presence = await presenceProblem(cfg, home);
   if (presence) throw new RequestError(presence);
   if (!claimNonce(action.nonce, home)) throw new RequestError("This approval was already used. Each approval works once.");
   appendLog({ event: "ran", kind: "request", summary: `${action.method} ${action.url}`, nonce: action.nonce }, home);
