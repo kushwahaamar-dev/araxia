@@ -60,6 +60,13 @@ export async function withAskLock<T>(home: string, waitMs: number, maxHoldMs: nu
   try {
     return await body();
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    // Renaming is one step, so nobody sees a half-removed lock and mistakes it for an abandoned one.
+    const gone = `${dir}.released.${randomBytes(4).toString("hex")}`;
+    try {
+      renameSync(dir, gone);
+      rmSync(gone, { recursive: true, force: true });
+    } catch {
+      /* it was already taken over */
+    }
   }
 }

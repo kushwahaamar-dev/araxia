@@ -6,9 +6,9 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from common import Araxia, BUNDLE, scratch_env, virtual_authenticator
+from common import Araxia, BUNDLE, scratch_env, virtual_authenticator, free_port
 
-PORT = 42031
+PORT = free_port()
 results = []
 
 
@@ -57,6 +57,8 @@ with sync_playwright() as p:
     # approve a command: it runs once and its output comes through
     code, out, err = ask(["run", "--", "echo", "hello there"], lambda pg: (pg.get_by_text("hello there").first.wait_for(), pg.screenshot(path=str(home / "ask.png")), pg.get_by_role("button", name="Approve with fingerprint").click()))
     check("approved command runs", code == 0 and out.strip() == "hello there", err)
+    if os.environ.get("ARAXIA_TRANSCRIPT"):
+        print(err)
 
     # refuse with a note: one tap, the agent reads the note
     def refuse(pg):
@@ -75,23 +77,31 @@ with sync_playwright() as p:
     subprocess.run(["node", str(BUNDLE), "resume"], env=env, check=True, capture_output=True)
     # three agents ask at once: one question is open at a time, each gets its own answer
     procs = [Araxia(["run", "--", "echo", f"agent {i}"], env, cwd=work) for i in range(3)]
-    outputs = []
-    for i, a in enumerate(procs):
-        try:
-            link = a.link()
-        except Exception:
-            print(i, "".join(a.log)[:600]); raise
-        if i == 0:
-            import time
+    import time
+    outputs = {}
+    waiting = dict(enumerate(procs))
+    for round_ in range(3):
+        deadline = time.time() + 25
+        first = None
+        while first is None and time.time() < deadline:
+            for i, a in waiting.items():
+                link = a.poll_link()
+                if link:
+                    first = (i, a, link)
+                    break
+            time.sleep(0.1)
+        i, a, link = first
+        if round_ == 0:
             time.sleep(1.0)
-            check("only one question is open while the others wait", all("localhost" not in "".join(o.log) for o in procs[1:]))
+            check("only one question is open while the others wait", all(o.poll_link() is None for k, o in waiting.items() if k != i))
         page.goto("about:blank")
         page.goto(link)
         page.get_by_text(f"agent {i}").first.wait_for()
         page.get_by_role("button", name="Approve with fingerprint").click()
         page.get_by_text("Approved").wait_for()
-        outputs.append(a.finish()[1].strip())
-    check("each of three simultaneous asks ran its own command once", outputs == ["agent 0", "agent 1", "agent 2"], str(outputs))
+        outputs[i] = a.finish()[1].strip()
+        del waiting[i]
+    check("each of three simultaneous asks ran its own command once", outputs == {0: "agent 0", 1: "agent 1", 2: "agent 2"}, str(outputs))
 
     # the log and the receipts
     log = subprocess.run(["node", str(BUNDLE), "log"], env=env, capture_output=True, text=True)

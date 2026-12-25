@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { challengeFor, encodeReceipt, type JsonObject, type RequestAction } from "@araxia/core";
 import { assertion } from "../../core/test/authenticator.js";
@@ -6,7 +7,7 @@ import { buildRequest, parseRequestArgs, RequestError, sendApproved } from "../s
 import { saveSecret, unfinishedClaims } from "../src/state.js";
 import { rig, type Rig } from "./helpers.js";
 
-const PORT = 42039;
+let PORT = 0;
 let server: ReturnType<typeof createServer> | undefined;
 afterEach(() => void server?.close());
 
@@ -22,7 +23,8 @@ async function till(handler: (url: string) => { status: number; headers?: Record
       res.writeHead(r.status, r.headers).end(r.body);
     });
   });
-  await new Promise<void>((resolve) => server!.listen(PORT, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+  PORT = (server.address() as AddressInfo).port;
 }
 
 async function approved(r: Rig, args: string[]): Promise<{ action: RequestAction; text: string }> {

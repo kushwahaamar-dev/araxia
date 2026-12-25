@@ -3,10 +3,10 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from common import Araxia, scratch_env, start_box, virtual_authenticator
+from common import Araxia, scratch_env, start_box, virtual_authenticator, free_port
 
-LOCAL_PORT = 42033
-BOX_PORT = 42034
+LOCAL_PORT = free_port()
+BOX_PORT = free_port()
 results = []
 
 

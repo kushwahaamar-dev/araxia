@@ -13,7 +13,7 @@ async function setup(port: number): Promise<{ m: Mailbox; client: ReturnType<typ
 
 describe("mailbox client against the in-memory server", () => {
   it("stores a message once, and only sealed bytes", async () => {
-    const { m, client } = await setup(42036);
+    const { m, client } = await setup(0);
     const sealed = await seal(m, "to-phone", 0, utf8('{"command":"vercel deploy --prod"}'));
     await client.put(m.id, 0, sealed);
     await expect(client.put(m.id, 0, sealed)).rejects.toThrow(/already holds/);
@@ -25,7 +25,7 @@ describe("mailbox client against the in-memory server", () => {
   });
 
   it("long-polls until a message arrives", async () => {
-    const { m, client } = await setup(42036);
+    const { m, client } = await setup(0);
     const waiting = client.get(m.id, 1, 5);
     setTimeout(() => void client.put(m.id, 1, new Uint8Array(40)), 200);
     expect((await waiting)?.length).toBe(40);
@@ -33,7 +33,7 @@ describe("mailbox client against the in-memory server", () => {
   });
 
   it("refuses messages over 32 kB and forgets them after 15 minutes", async () => {
-    const { m, client } = await setup(42036);
+    const { m, client } = await setup(0);
     await expect(client.put(m.id, 0, new Uint8Array(MAX_MESSAGE + 1))).rejects.toThrow();
     await client.put(m.id, 0, new Uint8Array(MAX_MESSAGE));
     box!.advance(15 * 60 * 1000 + 1000);
@@ -59,8 +59,8 @@ describe("a hostile mailbox", () => {
   it("is not trusted for size: an oversized answer is rejected by the client", async () => {
     const { createServer } = await import("node:http");
     const evil = createServer((_q, res) => void res.writeHead(200).end(Buffer.alloc(MAX_MESSAGE + 1000)));
-    await new Promise<void>((r) => evil.listen(42037, "127.0.0.1", r));
-    await expect(httpBox("http://127.0.0.1:42037").get("x".repeat(22), 0, 0)).rejects.toThrow(/too large/);
+    await new Promise<void>((r) => evil.listen(0, "127.0.0.1", r));
+    await expect(httpBox(`http://127.0.0.1:${(evil.address() as import("node:net").AddressInfo).port}`).get("x".repeat(22), 0, 0)).rejects.toThrow(/too large/);
     evil.close();
   });
 });

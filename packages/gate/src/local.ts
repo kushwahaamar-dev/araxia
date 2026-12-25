@@ -1,9 +1,12 @@
 import { timingSafeEqual } from "node:crypto";
+import type { AddressInfo } from "node:net";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { pageBytes } from "./page.js";
 import { StateError } from "./state.js";
 
 export interface LocalSession {
+  /** The port it listens on, which differs from the one asked for when that was 0. */
+  port: number;
   /** Resolves with the page's reply, or null when the time runs out. */
   reply: Promise<unknown>;
   close(): void;
@@ -46,8 +49,8 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
  * change anything, the page's own Origin.
  */
 export async function startLocal(opts: { port: number; token: string; message: unknown; timeoutMs: number }): Promise<LocalSession> {
-  const host = `localhost:${opts.port}`;
-  const origin = `http://${host}`;
+  let host = "";
+  let origin = "";
   let done: (v: unknown) => void = () => undefined;
   let answered = false;
   const reply = new Promise<unknown>((resolve) => (done = resolve));
@@ -55,7 +58,7 @@ export async function startLocal(opts: { port: number; token: string; message: u
   const server = createServer((req, res) => {
     void (async () => {
       if (req.headers.host !== host) return send(res, 421, "Wrong host.");
-      const url = new URL(req.url ?? "/", origin);
+      const url = new URL(req.url ?? "/", `http://${host}`);
       if (req.method === "GET" && (url.pathname === "/approve" || url.pathname === "/pair")) {
         return send(res, 200, pageBytes().toString("utf8"), "text/html; charset=utf-8");
       }
@@ -91,8 +94,12 @@ export async function startLocal(opts: { port: number; token: string; message: u
     );
     server.listen(opts.port, "127.0.0.1", resolve);
   });
+  const port = (server.address() as AddressInfo).port;
+  host = `localhost:${port}`;
+  origin = `http://${host}`;
   const timer = setTimeout(() => done(null), opts.timeoutMs);
   return {
+    port,
     reply,
     close() {
       clearTimeout(timer);
