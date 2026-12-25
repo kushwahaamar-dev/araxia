@@ -43,6 +43,10 @@ async function readBody(req: IncomingMessage): Promise<string | null> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
+function inUse(e: NodeJS.ErrnoException, port: number): Error {
+  return e.code === "EADDRINUSE" ? new StateError(`Port ${port} is in use by something else, so the approval page cannot start. Change "port" in config.json.`) : e;
+}
+
 /**
  * Serves the approval page and exactly one question on localhost. Requests must carry the right Host header
  * (which stops DNS rebinding), the secret token (which stops other sites from calling in), and, when they
@@ -55,7 +59,7 @@ export async function startLocal(opts: { port: number; token: string; message: u
   let answered = false;
   const reply = new Promise<unknown>((resolve) => (done = resolve));
 
-  const server = createServer((req, res) => {
+  const handler = (req: IncomingMessage, res: ServerResponse): void => {
     void (async () => {
       if (req.headers.host !== host) return send(res, 421, "Wrong host.");
       const url = new URL(req.url ?? "/", `http://${host}`);
@@ -86,15 +90,29 @@ export async function startLocal(opts: { port: number; token: string; message: u
       }
       send(res, 404, "Not found.");
     })().catch(() => send(res, 500, "Error."));
-  });
+  };
 
+  // A browser given "localhost" may try ::1 first, so another program on that address could answer in this one's place.
+  const server = createServer(handler);
   await new Promise<void>((resolve, reject) => {
-    server.once("error", (e: NodeJS.ErrnoException) =>
-      reject(e.code === "EADDRINUSE" ? new StateError(`Port ${opts.port} is in use by something else, so the approval page cannot start. Change "port" in config.json.`) : e),
-    );
+    server.once("error", (e: NodeJS.ErrnoException) => reject(inUse(e, opts.port)));
     server.listen(opts.port, "127.0.0.1", resolve);
   });
   const port = (server.address() as AddressInfo).port;
+  const server6 = createServer(handler);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server6.once("error", reject);
+      server6.listen(port, "::1", resolve);
+    });
+  } catch (e) {
+    // a machine with no IPv6 has nothing to answer there
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code !== "EADDRNOTAVAIL" && code !== "EAFNOSUPPORT") {
+      server.close();
+      throw inUse(e as NodeJS.ErrnoException, port);
+    }
+  }
   host = `localhost:${port}`;
   origin = `http://${host}`;
   const timer = setTimeout(() => done(null), opts.timeoutMs);
@@ -103,8 +121,10 @@ export async function startLocal(opts: { port: number; token: string; message: u
     reply,
     close() {
       clearTimeout(timer);
-      server.closeAllConnections();
-      server.close();
+      for (const s of [server, server6]) {
+        s.closeAllConnections();
+        s.close();
+      }
     },
   };
 }

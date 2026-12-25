@@ -3,7 +3,7 @@ import { createInterface } from "node:readline/promises";
 import { actionProblems, decodeReceipt, parseTime, newSecret, toB64u, verify, type RunAction } from "@araxia/core";
 import { approve, commonFields, enrollKey, type Outcome } from "./ask.js";
 import { carryRun, loadTicket, saveTicket } from "./carry.js";
-import { addHook, claudeIsHere, hookLines, installBundle, removeHook } from "./claude.js";
+import { addHook, claudeIsHere, hookLines, hookProblem, installBundle, removeHook } from "./claude.js";
 import { handleHook } from "./hook.js";
 import { pageHash } from "./page.js";
 import { planRun, PlanError, type RunPlan } from "./plan.js";
@@ -32,6 +32,7 @@ import { TEST_BUILD } from "./testbuild.js";
 const USAGE = `araxia: your agent asks, your fingerprint answers.
 
   araxia setup [--port N] [--hook yes|no]   touch once on this computer and pin the key
+  araxia repair [--hook yes|no]             copy the program again and fix the Claude Code hook
   araxia pair --site <https://...>          pair a phone (prints a QR code)
   araxia run [--via local|phone] -- <command...>
                                             show the exact command, wait, run it once
@@ -222,6 +223,14 @@ async function setup(args: string[]): Promise<void> {
   await offerHook(args, bundle);
 }
 
+async function repair(args: string[]): Promise<void> {
+  requireTty("Repairing");
+  requireConfig();
+  const bundle = installBundle(stateDir());
+  say(`A copy of the program is kept in ${bundle}.`);
+  await offerHook(args, bundle);
+}
+
 async function pair(args: string[]): Promise<void> {
   requireTty("Pairing");
   const cfg = requireConfig();
@@ -304,6 +313,16 @@ async function verifyCommand(args: string[]): Promise<void> {
   process.exit(v.ok ? 0 : 1);
 }
 
+/** Lifting the pause needs the person's fingerprint: a program can open its own terminal, so a terminal proves nothing. */
+async function resume(): Promise<void> {
+  requireTty("Resuming");
+  const cfg = requireConfig();
+  const o = await approve(() => selfAction(cfg, ["resume"]), cfg, { ignorePause: true });
+  if (!o.ok) explain(o);
+  saveRefusals({ count: 0, pausedUntil: 0 });
+  say("Asking is allowed again.");
+}
+
 async function presence(args: string[]): Promise<void> {
   const [mode] = args;
   if (mode !== "required" && mode !== "off") return fail("Usage: araxia presence required|off");
@@ -351,6 +370,7 @@ async function main(): Promise<void> {
     switch (cmd) {
       case "setup": return await setup(args);
       case "pair": return await pair(args);
+      case "repair": return await repair(args);
       case "run": return await run(args);
       case "request": return await request(args);
       case "secret": return await secret(args);
@@ -359,14 +379,13 @@ async function main(): Promise<void> {
       case "verify": return await verifyCommand(args);
       case "export": return exportCommand(args);
       case "presence": return await presence(args);
-      case "resume":
-        requireTty("Resuming");
-        saveRefusals({ count: 0, pausedUntil: 0 });
-        return say("Asking is allowed again.");
+      case "resume": return await resume();
       case "log": return showLog();
       case "hash": return void process.stdout.write(`${pageHash()}\n`);
       case "status": {
         const c = loadConfig();
+        const broken = hookProblem();
+        if (broken) say(broken);
         return say(c ? `Set up. Executor ${c.executor}. Keys: ${c.keys.map((k) => `${k.via} (${k.key.alg})`).join(", ") || "none"}. Presence: ${c.presence}. Port ${c.port}. Site: ${c.site ?? "none"}.` : "Not set up. Run: araxia setup");
       }
       case "hook": {

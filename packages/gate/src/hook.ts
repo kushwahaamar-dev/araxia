@@ -73,10 +73,9 @@ export async function handleHook(stdin: string, selfPath: string): Promise<HookR
     }
     return { output: null };
   }
-  if (tool !== "Bash") return { output: null };
-
+  // Bash, and any other tool that takes a shell command, such as Monitor
   const command = typeof toolInput.command === "string" ? toolInput.command : null;
-  if (command === null) return decision("deny", "The Bash call has no command text, so araxia could not read it.");
+  if (command === null) return tool === "Bash" ? decision("deny", "The Bash call has no command text, so araxia could not read it.") : { output: null };
   const cfg = loadConfig();
   if (!cfg) return decision("deny", "araxia is not set up on this machine, so it blocked the call. Run: araxia setup");
   const cwd = typeof input.cwd === "string" ? input.cwd : process.cwd();

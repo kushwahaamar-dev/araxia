@@ -10,10 +10,12 @@ const bundle = join(import.meta.dirname, "../dist/araxia.mjs");
 /** Runs the shipped command with a pseudo-terminal as its standard input, the way any program can start one. */
 function withPty(args: string[], home: string): number | null {
   const script = [
-    "import os, pty, sys",
+    "import os, pty, signal, sys",
     "pid, fd = pty.fork()",
     "if pid == 0:",
     `    os.execvpe('node', ['node', ${JSON.stringify(bundle)}, *${JSON.stringify(args)}], {**os.environ, 'ARAXIA_HOME': ${JSON.stringify(home)}, 'ARAXIA_OPEN': 'never'})`,
+    "signal.signal(signal.SIGALRM, lambda *a: os.kill(pid, 9))",
+    "signal.alarm(4)",
     "while True:",
     "    try:",
     "        if not os.read(fd, 4096): break",

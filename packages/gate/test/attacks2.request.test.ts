@@ -31,9 +31,10 @@ describe("an error message that carries the secret back to the agent", () => {
   ])("%s", async (_why, secret, header) => {
     const r = await rig();
     saveSecret("KEY", secret, r.home);
-    const { action, text } = await approved(r, ["GET", "http://127.0.0.1:9/", "-H", header], ["KEY"]);
     let message = "";
     try {
+      // a placeholder in a header name is refused when the request is built; the others fail when it is sent
+      const { action, text } = await approved(r, ["GET", "http://127.0.0.1:9/", "-H", header], ["KEY"]);
       await sendApproved(r.cfg, action, text, r.home);
     } catch (e) {
       message = e instanceof Error ? `${e.constructor.name}: ${e.message}` : String(e);

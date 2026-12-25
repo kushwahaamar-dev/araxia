@@ -97,10 +97,10 @@ async function exchange(cfg: Config, via: "local" | "phone", message: Record<str
  * Asks the person about one action. The action is built inside the lock, after any earlier question has
  * been answered, so its validity starts when the person can see it.
  */
-export async function approve(build: () => Action, cfg: Config, opts: { via?: "local" | "phone" } = {}): Promise<Outcome> {
+export async function approve(build: () => Action, cfg: Config, opts: { via?: "local" | "phone"; ignorePause?: boolean } = {}): Promise<Outcome> {
   const home = stateDir();
   const paused = loadRefusals(home);
-  if (Date.now() < paused.pausedUntil) {
+  if (!opts.ignorePause && Date.now() < paused.pausedUntil) {
     const until = new Date(paused.pausedUntil).toISOString().slice(11, 16);
     appendLog({ event: "paused", detail: `until ${until} UTC` });
     return { ok: false, why: "paused", sentence: `Asking is paused until ${until} UTC, because the last two requests were refused. Do not ask again until then.` };

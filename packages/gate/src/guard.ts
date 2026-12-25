@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, delimiter, isAbsolute, join, resolve } from "node:path";
+import { readProgramArgs } from "./interp.js";
 import { gitAlias, isScrubbed, packageScriptBodies } from "./plan.js";
 import { parseShell, type Word } from "./shell.js";
 
@@ -25,9 +26,14 @@ const BUILTINS = new Set([
   "declare", "typeset", "readonly", "shopt", "sleep", "break", "continue", "for", "in", "case", "esac", "select", "until", "while", "if", "then", "else", "elif", "fi", "do", "done", "{", "}", "!", "time",
 ]);
 const RESERVED = new Set(["if", "then", "else", "elif", "fi", "while", "until", "do", "done", "{", "}", "!", "time"]);
-const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh"]);
+const SHELLS = new Set(["sh", "bash", "zsh", "dash", "ksh", "fish", "csh", "tcsh"]);
 const INTERPRETERS = /^(node|deno|bun|tsx|ts-node|python\d*(\.\d+)?|ruby|perl|php)$/;
-const INLINE = new Set(["-e", "-c", "-p", "--eval", "--print", "-E"]);
+/** Programs whose first argument is a small program of their own. */
+const TEXT_PROGRAMS = /^(awk|gawk|mawk|sed|gsed)$/;
+/** Programs that only read what they are given, so a rule's words in their arguments are a search, not a command. */
+const READERS = new Set(["grep", "egrep", "fgrep", "rg", "ag", "ack", "cat", "head", "tail", "less", "more", "wc", "diff", "ls"]);
+/** A second name the same program answers to. */
+const PROGRAM_ALIASES: Record<string, string> = { vc: "vercel", gmake: "make" };
 const DB_CLIENTS = new Set(["psql", "mysql", "mariadb", "sqlite3", "mongosh", "sqlcmd", "redis-cli", "cockroach", "clickhouse-client"]);
 const DESTRUCTIVE_SQL = /\b(drop|truncate)\b|\bdelete\s+from\b|\bflush(all|db)\b/i;
 
@@ -62,6 +68,7 @@ const RISKY_GIT_KEYS = /^(alias\.|core\.(sshcommand|pager|editor|fsmonitor|hooks
 
 const isAssign = (t: string): boolean => /^[A-Za-z_][A-Za-z0-9_]*=/.test(t);
 const bare = (name: string): string => basename(name).replace(/\.(exe|cmd|mjs|js)$/, "");
+const program = (name: string): string => PROGRAM_ALIASES[bare(name)] ?? bare(name);
 
 function onPath(name: string, pathVar: string | undefined): boolean {
   if (name.includes("/")) return existsSync(name);
@@ -76,12 +83,17 @@ function readSmall(p: string): string | null {
   }
 }
 
-/** Spellings that mean the same thing: rm -R is rm -r, git push -d is --delete. Short flags stay together as letters. */
+/** Spellings that mean the same thing: rm -R is rm -r, git push -d is --delete, vercel --target production is --prod. Short flags stay together as letters. */
 function canonical(cmd: string, args: string[]): string[] {
   const out: string[] = [];
-  for (const a of args) {
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
     if (cmd === "rm" && a === "--recursive") out.push("-r");
     else if (cmd === "rm" && a === "--force") out.push("-f");
+    else if (cmd === "vercel" && (a === "--target=production" || (a === "--target" && args[i + 1] === "production"))) {
+      out.push("--prod");
+      if (a === "--target") i++;
+    } else if (cmd === "docker" && (a === "--push" || /^(--output=|-o=?)type=registry/.test(a) || ((a === "--output" || a === "-o") && /^type=registry/.test(args[i + 1] ?? "")))) out.push("push");
     else if (/^-[A-Za-z]+$/.test(a)) {
       const letters = [...a.slice(1)].map((l) => (cmd === "rm" && l === "R" ? "r" : l));
       if (cmd === "git") {
@@ -95,10 +107,12 @@ function canonical(cmd: string, args: string[]): string[] {
   return out;
 }
 
+const PREFIXING = new Set(["npm", "pnpm", "yarn"]);
+
 /** Does this argument list match a rule such as "git push --force"? */
 export function matchesRule(rule: string, argv: string[]): boolean {
   const [cmd, ...wantRaw] = rule.split(/\s+/);
-  if (cmd === undefined || bare(argv[0] ?? "") !== cmd) return false;
+  if (cmd === undefined || argv[0] === undefined || program(argv[0]) !== cmd) return false;
   const args = canonical(cmd, argv.slice(1));
   const want = canonical(cmd, wantRaw);
   return want.every((w) => {
@@ -108,8 +122,9 @@ export function matchesRule(rule: string, argv: string[]): boolean {
       const letters = new Set(args.filter((a) => /^-[A-Za-z]+$/.test(a)).join("").replaceAll("-", ""));
       return [...w.slice(1)].every((l) => letters.has(l));
     }
-    if (w.startsWith("--")) return args.some((a) => a === w || a.startsWith(`${w}=`) || (w === "--force" && a.startsWith("--force-")));
-    return args.includes(w);
+    // many tools accept the start of a long option (git push --del) or of a command name (npm pub), so a start of four letters or more counts
+    if (w.startsWith("--")) return args.some((a) => a === w || a.startsWith(`${w}=`) || (w === "--force" && a.startsWith("--force-")) || (a.startsWith("--") && a.length >= 4 && w.startsWith(a.split("=")[0]!)));
+    return args.includes(w) || (PREFIXING.has(cmd) && args.some((a) => a.length >= 3 && !a.startsWith("-") && w.startsWith(a)));
   });
 }
 
@@ -131,37 +146,66 @@ function gitSubcommand(args: string[]): { index: number; keys: string[] } {
 
 /** How many command lines one question may read, counting every script and nested string. Past this the answer is "ask". */
 const READ_BUDGET = 400;
+/** Past this the answer is "ask" too, so a line built to be slow to read cannot hold the hook until it times out. */
+const TIME_BUDGET_MS = 3000;
 
 const home = (): string => process.env.HOME ?? homedir();
 const resolveIn = (dir: string, p: string): string => resolve(dir, p === "~" ? home() : p.startsWith("~/") ? join(home(), p.slice(2)) : p);
 
-/** A glob such as .ara* as a regular expression, or null when the text has no pattern characters. */
-function globRegex(seg: string): RegExp | null {
-  if (!/[*?[]/.test(seg)) return null;
-  let re = "";
-  for (let i = 0; i < seg.length; i++) {
-    const c = seg[i]!;
-    if (c === "*") re += ".*";
-    else if (c === "?") re += ".";
-    else if (c === "[") {
-      const close = seg.indexOf("]", i + 2);
-      if (close < 0) re += "\\[";
-      else {
-        re += `[${seg.slice(i + 1, close).replace(/^!/, "^").replaceAll("\\", "\\\\")}]`;
-        i = close;
-      }
-    } else re += c.replace(/[.+^${}()|\\\]]/g, "\\$&");
-  }
-  return new RegExp(`^${re}$`);
+/** One position of a glob pattern: a single character, ?, or a [set]. */
+function atom(pat: string, p: number): { next: number; ok: (c: string) => boolean } {
+  const c = pat[p]!;
+  if (c === "?") return { next: p + 1, ok: () => true };
+  const close = c === "[" ? pat.indexOf("]", p + 2) : -1;
+  if (close < 0) return { next: p + 1, ok: (x) => x === c };
+  const negate = pat[p + 1] === "!" || pat[p + 1] === "^";
+  const set = pat.slice(p + 1 + (negate ? 1 : 0), close);
+  const has = (x: string): boolean => {
+    for (let i = 0; i < set.length; i++) {
+      if (set[i + 1] === "-" && i + 2 < set.length) {
+        if (x >= set[i]! && x <= set[i + 2]!) return true;
+        i += 2;
+      } else if (set[i] === x) return true;
+    }
+    return false;
+  };
+  return { next: close + 1, ok: (x) => has(x) !== negate };
 }
 
-/** Could this one path segment, read as the shell would expand it, be `name`? Unknown expansions count as yes only when `anchored`. */
+/** Does the glob match the whole name? Walks the name once, going back only to the last *, so a long pattern of stars cannot take long. */
+function globMatch(pat: string, name: string): boolean {
+  let p = 0;
+  let i = 0;
+  let star = -1;
+  let mark = 0;
+  while (i < name.length) {
+    if (pat[p] === "*") {
+      star = p++;
+      mark = i;
+      continue;
+    }
+    if (p < pat.length) {
+      const a = atom(pat, p);
+      if (a.ok(name[i]!)) {
+        p = a.next;
+        i++;
+        continue;
+      }
+    }
+    if (star < 0) return false;
+    p = star + 1;
+    i = ++mark;
+  }
+  while (pat[p] === "*") p++;
+  return p === pat.length;
+}
+
+/** Could this one path segment, read as the shell would expand it, be `name`? An expansion that starts with a dot could spell any hidden name. */
 function segmentCouldBe(seg: string, name: string, anchored: boolean, inside: boolean): boolean {
   if (seg === name) return true;
-  if (/[$`{]/.test(seg)) return anchored && inside;
-  const re = globRegex(seg);
-  if (re === null || (name.startsWith(".") && /^[*?[]/.test(seg))) return false;
-  return re.test(name);
+  if (/[$`{]/.test(seg)) return (name.startsWith(".") && seg.startsWith(".")) || (anchored && inside);
+  if (!/[*?[]/.test(seg) || (name.startsWith(".") && /^[*?[]/.test(seg))) return false;
+  return globMatch(seg, name);
 }
 
 /** Folders one or two levels down that hold a package.json, for commands that name a workspace. */
@@ -188,20 +232,37 @@ class Reader {
   private dirUnknown = false;
   private readonly seen = new Set<string>();
   private budget = READ_BUDGET;
+  private readonly deadline = performance.now() + TIME_BUDGET_MS;
+  /** What the commands on the current line could be sending to a program's standard input. */
+  private feed = "";
   constructor(readonly ctx: GuardContext) {
     this.dirs = [ctx.cwd];
   }
 
   command(text: string, depth: number): void {
     if (depth > 6) return void this.reasons.add("commands are nested too deeply to read");
-    if (--this.budget < 0) return void this.reasons.add("the command line and the scripts it runs are too large to read completely");
+    if (--this.budget < 0 || performance.now() > this.deadline) return void this.reasons.add("the command line and the scripts it runs are too large to read completely");
     const parsed = parseShell(text);
     for (const why of parsed.opaque) this.reasons.add(`the command line has ${why}, so it cannot be read completely`);
+    const outer = this.feed;
+    this.feed = this.feedOf(parsed);
     for (const words of parsed.commands) {
       for (const w of words) this.touchesProtected(w);
       this.simple(words, depth);
     }
+    this.feed = outer;
     for (const w of parsed.targets) this.touchesProtected(w);
+  }
+
+  /** The text that echo, printf and cat on this line could pipe into an interpreter, and the here-documents. */
+  private feedOf(parsed: ReturnType<typeof parseShell>): string {
+    const parts = [...parsed.documents];
+    for (const words of parsed.commands) {
+      const name = bare(words[0]?.text ?? "");
+      if (name === "echo" || name === "printf") parts.push(...words.slice(1).map((w) => w.text));
+      if (name === "cat") for (const w of words.slice(1)) parts.push(...this.dirs.map((d) => readSmall(resolveIn(d, w.text)) ?? ""));
+    }
+    return parts.join("\n");
   }
 
   /** The text of a script file that could be at this path, from any folder the command line may have moved to. Each file is read once. */
@@ -226,8 +287,11 @@ class Reader {
     else for (const t of texts) this.command(t, depth + 1);
   }
 
-  private assignment(name: string): void {
+  /** A NAME=value word. */
+  private assigned(text: string): void {
+    const name = text.split("=")[0]!;
     if (isScrubbed(name) || name === "PATH" || name.startsWith("ARAXIA_")) this.reasons.add(`it sets ${name}, which changes how commands are found or loaded`);
+    if (/araxia/i.test(text.slice(name.length))) this.reasons.add("it keeps part of araxia's folder name in a variable");
   }
 
   private cd(word: Word | undefined): void {
@@ -267,7 +331,7 @@ class Reader {
     }
     let dirs = prefixes.length === 0 ? this.dirs : this.dirs.flatMap((d) => prefixes.map((p) => resolveIn(d, p)));
     if (workspaces) dirs = [...dirs, ...dirs.flatMap(subPackages)];
-    if (this.dirUnknown && ["run", "run-script"].includes(args.find((a) => !a.startsWith("-")) ?? "")) this.reasons.add("it runs a package script from a folder that cannot be known");
+    if (this.dirUnknown && args.some((a) => a === "run" || a === "run-script")) this.reasons.add("it runs a package script from a folder that cannot be known");
     const fresh: string[] = [];
     for (const body of dirs.flatMap((d) => packageScriptBodies([name, ...args], d))) {
       // a script that runs itself again (npm test calling npm test) is read once
@@ -289,6 +353,10 @@ class Reader {
         return;
       }
       const next = segs[i + 1];
+      if (seg === ".gitconfig" || (seg === ".git" && next === "config")) {
+        this.reasons.add("it reaches into a git configuration file, which can define commands");
+        return;
+      }
       if (next !== undefined && segmentCouldBe(seg, ".claude", anchored, i > 0) && SETTINGS_FILES.some((f) => segmentCouldBe(next, f, anchored, true))) {
         this.reasons.add("it reaches into the Claude Code settings that load araxia's hook");
         return;
@@ -300,7 +368,7 @@ class Reader {
     let words = wordsIn;
     while (words[0] !== undefined && RESERVED.has(words[0].text)) words = words.slice(1);
     while (words[0] !== undefined && isAssign(words[0].text)) {
-      this.assignment(words[0].text.split("=")[0]!);
+      this.assigned(words[0].text);
       words = words.slice(1);
     }
     if (words.length === 0) return;
@@ -317,7 +385,7 @@ class Reader {
     if (name === "araxia") return this.araxia(texts.slice(1));
     if (INTERPRETERS.test(name) && bare(texts.find((t, i) => i > 0 && !t.startsWith("-")) ?? "") === "araxia") return this.araxia(texts.slice(texts.findIndex((t, i) => i > 0 && !t.startsWith("-")) + 1));
     if (["export", "declare", "typeset", "readonly"].includes(name)) {
-      for (const t of texts.slice(1).filter(isAssign)) this.assignment(t.split("=")[0]!);
+      for (const t of texts.slice(1).filter(isAssign)) this.assigned(t);
       return;
     }
     if (name === "cd" || name === "pushd") return this.cd(words.slice(1).find((w) => !w.text.startsWith("-") || w.text === "-"));
@@ -347,7 +415,7 @@ class Reader {
         }
         if (wrap.value.includes(t)) i++;
         else if (t.startsWith("-") || (wrap.assigns && isAssign(t)) || (wrap.number && /^\d/.test(t))) {
-          if (wrap.assigns && isAssign(t)) this.assignment(t.split("=")[0]!);
+          if (wrap.assigns && isAssign(t)) this.assigned(t);
         } else break;
       }
       // what xargs reads from standard input is added to the end of the command it starts
@@ -389,21 +457,93 @@ class Reader {
     this.rules(words);
     this.embedded(words);
     if (DB_CLIENTS.has(name) && DESTRUCTIVE_SQL.test(texts.join(" "))) this.reasons.add(`${name} is given a statement that deletes data`);
-    if (INTERPRETERS.test(name)) this.interpreter(texts);
+    if (INTERPRETERS.test(name) || TEXT_PROGRAMS.test(name)) this.interpreter(name, texts);
+    if (name === "make" || name === "gmake") this.make(texts.slice(1), depth);
+    if (head.text.includes("/")) this.programFile(head.text, depth);
     if (!BUILTINS.has(name) && !onPath(head.text, this.ctx.pathVar) && !head.text.includes("/")) {
       this.reasons.add(`${head.text} is not a program on PATH, so it may be a shell alias or function`);
     }
   }
 
-  /** A program this reader does not know may run what it is given, so a rule's whole command appearing in its arguments counts. */
+  /** A program this reader does not know may run what it is given, so a rule's command inside its arguments counts, even when the whole command is one quoted word. */
   private embedded(words: Word[]): void {
-    const texts = words.map((w) => w.text);
-    if (BUILTINS.has(bare(texts[0] ?? ""))) return;
-    for (let i = 1; i < texts.length; i++) {
-      for (const rule of this.ctx.rules) {
-        if (bare(texts[i]!) === rule.split(/\s+/)[0] && matchesRule(rule, texts.slice(i))) this.reasons.add(`it hands "${rule}" to ${texts[0]}, which may run it`);
+    const name = bare(words[0]?.text ?? "");
+    if (BUILTINS.has(name) || READERS.has(name)) return;
+    for (const w of words.slice(1)) this.scan(w.text, name, 0);
+  }
+
+  private scan(text: string, host: string, depth: number): void {
+    const parsed = parseShell(text);
+    for (const words of parsed.commands) {
+      const texts = words.map((w) => w.text);
+      for (let i = 0; i < texts.length; i++) {
+        for (const rule of this.ctx.rules) {
+          if (program(texts[i]!) === rule.split(/\s+/)[0] && matchesRule(rule, texts.slice(i))) this.reasons.add(`it hands "${rule}" to ${host}, which may run it`);
+        }
+        if (depth < 4 && /\s/.test(texts[i]!) && --this.budget >= 0) this.scan(texts[i]!, host, depth + 1);
       }
     }
+  }
+
+  /** A program run by its path: a script is read as the shell or its interpreter would, and a file that is not there yet may be written by this same line. */
+  private programFile(path: string, depth: number): void {
+    const present = this.dirs.map((d) => resolveIn(d, path)).filter((f) => existsSync(f));
+    if (present.length === 0) return void this.reasons.add(this.dirUnknown ? `it runs ${path} from a folder that cannot be known` : `it runs ${path}, which does not exist yet and may be written by this same command line`);
+    for (const full of present) {
+      const text = readSmall(full);
+      if (text === null || text.includes("\0") || this.seen.has(full)) continue;
+      this.seen.add(full);
+      const shebang = /^#!\s*(\S+)(?:\s+(\S+))?/.exec(text);
+      const interp = shebang ? (bare(shebang[1]!) === "env" ? bare(shebang[2] ?? "") : bare(shebang[1]!)) : "sh";
+      if (SHELLS.has(interp)) this.command(text, depth + 1);
+      else if (INTERPRETERS.test(interp)) for (const rule of this.ctx.rules) if (textMentions(rule, text)) this.reasons.add(`the program text of ${path} mentions everything in the rule "${rule}"`);
+    }
+  }
+
+  /** The recipes in a Makefile that the named targets (or the first one) run, with the targets they depend on. */
+  private make(args: string[], depth: number): void {
+    let file: string | undefined;
+    let dirs = this.dirs;
+    const targets: string[] = [];
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!;
+      if (a === "-f" || a === "--file" || a === "--makefile") file = args[++i];
+      else if (a.startsWith("-f") && a.length > 2) file = a.slice(2);
+      else if (a === "-C" || a === "--directory") {
+        const to = args[++i] ?? ".";
+        dirs = dirs.map((d) => resolveIn(d, to));
+      } else if (!a.startsWith("-") && !a.includes("=")) targets.push(a);
+    }
+    const names = file ? [file] : ["GNUmakefile", "makefile", "Makefile"];
+    const text = dirs.flatMap((d) => names.map((n) => readSmall(resolveIn(d, n)))).find((t) => t !== null);
+    if (text === null || text === undefined) return;
+    const rules = new Map<string, { deps: string[]; lines: string[] }>();
+    let current: string[] = [];
+    let first: string | undefined;
+    for (const line of text.replace(/\\\n/g, " ").split("\n")) {
+      const header = /^([^\s#:=][^:=]*):(?![=:])(.*)$/.exec(line);
+      if (line.startsWith("\t")) {
+        const recipe = line.slice(1).replace(/^[@+-]+/, "").replace(/\$\(MAKE\)/g, "make");
+        for (const t of current) rules.get(t)?.lines.push(recipe.replace(/\$[({]([A-Za-z_][\w.-]*)[)}]/g, (_m, n: string) => `$${n.replace(/\W/g, "_")}`));
+      } else if (header) {
+        current = header[1]!.trim().split(/\s+/);
+        const deps = header[2]!.split("#")[0]!.trim().split(/\s+/).filter((d) => d !== "" && !d.includes("|"));
+        for (const t of current) {
+          const r = rules.get(t) ?? { deps: [], lines: [] };
+          r.deps.push(...deps);
+          rules.set(t, r);
+          if (first === undefined && !t.startsWith(".")) first = t;
+        }
+      } else if (line.trim() !== "" && !line.startsWith("#")) current = [];
+    }
+    const wanted = new Set<string>();
+    const visit = (t: string): void => {
+      if (wanted.has(t) || !rules.has(t)) return;
+      wanted.add(t);
+      for (const d of rules.get(t)!.deps) visit(d);
+    };
+    for (const t of targets.length > 0 ? targets : first ? [first] : []) visit(t);
+    for (const t of wanted) for (const line of rules.get(t)!.lines) this.command(line, depth + 1);
   }
 
   private araxia(args: string[]): void {
@@ -419,10 +559,10 @@ class Reader {
         continue;
       }
       const ruleWords = rule.split(/\s+/);
-      if (!dynamic || bare(texts[0] ?? "") !== ruleWords[0]) continue;
+      if (!dynamic || program(texts[0] ?? "") !== ruleWords[0]) continue;
       // An expansion could supply what the rule is looking for, unless the subcommand is written out and is a different one.
       const plain = ruleWords.slice(1).filter((w) => !w.startsWith("-"));
-      const subAt = bare(texts[0] ?? "") === "git" ? gitSubcommand(texts.slice(1)).index + 1 : texts.findIndex((t, i) => i > 0 && !t.startsWith("-"));
+      const subAt = program(texts[0] ?? "") === "git" ? gitSubcommand(texts.slice(1)).index + 1 : texts.findIndex((t, i) => i > 0 && !t.startsWith("-"));
       const sub = words[subAt];
       if (plain.length > 0 && sub !== undefined && subAt > 0 && !sub.dynamic && sub.text !== plain[0]) continue;
       this.reasons.add(`its arguments come from expansions and the program is covered by "${rule}"`);
@@ -453,17 +593,22 @@ class Reader {
     this.readScript(target, depth);
   }
 
-  private interpreter(texts: string[]): void {
+  private interpreter(name: string, texts: string[]): void {
     const args = texts.slice(1);
-    let code = "";
-    const at = args.findIndex((a) => INLINE.has(a));
-    if (at >= 0) code = args[at + 1] ?? "";
+    const fromFiles = (names: (string | null)[]): string[] => names.flatMap((f) => (f === null ? [] : this.dirs.map((d) => readSmall(resolveIn(d, f)) ?? "")));
+    let code: string[];
+    if (TEXT_PROGRAMS.test(name)) code = [...args, ...fromFiles(args.map((a, i) => (args[i - 1] === "-f" ? a : null)))];
     else {
-      const file = args.find((a) => !a.startsWith("-"));
-      code = file ? this.dirs.map((d) => readSmall(resolveIn(d, file)) ?? "").join("\n") : "";
+      const p = readProgramArgs(name, args);
+      code = [...p.code, ...fromFiles([p.file, ...p.loads])];
+      if (p.stdin) {
+        if (this.feed === "") this.reasons.add(`${name} reads its program from input that cannot be seen`);
+        code.push(this.feed);
+      }
     }
+    const text = code.join("\n");
     for (const rule of this.ctx.rules) {
-      if (textMentions(rule, code)) this.reasons.add(`the program text it runs mentions everything in the rule "${rule}"`);
+      if (textMentions(rule, text)) this.reasons.add(`the program text it runs mentions everything in the rule "${rule}"`);
     }
   }
 
@@ -472,6 +617,7 @@ class Reader {
     const sub = gitSubcommand(texts.slice(1));
     for (const k of sub.keys) if (RISKY_GIT_KEYS.test(k)) this.reasons.add(`git is given the setting ${k} on the command line, which can run other programs`);
     const name = sub.index < 0 ? undefined : texts[sub.index + 1];
+    if (name === "config" && texts.slice(sub.index + 2).some((a) => RISKY_GIT_KEYS.test(a.toLowerCase()))) this.reasons.add("it changes a git setting that can define or run commands");
     if (name !== undefined) {
       const alias = gitAlias(this.ctx.cwd, name);
       if (alias !== null && alias !== "") {

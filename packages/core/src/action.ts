@@ -125,7 +125,9 @@ export interface Problem {
 // Characters a person cannot read as themselves: controls, format and private-use characters,
 // line and paragraph separators, spaces that are not a plain space, and a few invisible letters.
 // eslint-disable-next-line no-misleading-character-class -- the combining and joiner characters are the point
-const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{Zs}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180D\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u;
+const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{Zs}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180D\u2800\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u;
+/** Latin letters that are drawn like ordinary ones: the phonetic alphabet, small capitals, the dotless i. */
+const LATIN_LOOKALIKE = /[\u0131\u0138\u0250-\u02AF\u1D00-\u1DBF]/u;
 const CONFUSABLE_SCRIPTS = [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u, /\p{Script=Greek}/u, /\p{Script=Armenian}/u, /\p{Script=Cherokee}/u, /\p{Script=Coptic}/u];
 
 /** Letters of another alphabet that are drawn like Latin ones. A whole word made only of these reads as a Latin word. */
@@ -144,6 +146,10 @@ export function textProblems(text: string, multiline = false): string[] {
   const hidden = [...text].filter((ch) => HIDDEN.test(ch) && !isAllowedWhitespace(ch, multiline));
   if (hidden.length > 0) {
     out.push(`contains characters that cannot be read as written: ${[...new Set(hidden)].map(codePointLabel).join(" ")}`);
+  }
+  const phonetic = [...text].filter((ch) => LATIN_LOOKALIKE.test(ch));
+  if (phonetic.length > 0) {
+    out.push(`contains letters that are drawn like ordinary ones: ${[...new Set(phonetic)].map(codePointLabel).join(" ")}`);
   }
   for (const word of text.split(/[^\p{L}\p{M}]+/u)) {
     const seen = CONFUSABLE_SCRIPTS.filter((re) => re.test(word));

@@ -32,6 +32,7 @@ export function buildRequest(cfg: Config, args: string[], secretNames: readonly 
   const used = new Set([r.url, ...r.headers, r.body].flatMap((t) => [...t.matchAll(PLACEHOLDER)].map((m) => m[1]!)));
   const authority = /^https?:\/\/[^/?#]*/.exec(r.url)?.[0] ?? "";
   if (authority.includes("{{")) throw new RequestError("A secret cannot be part of the host name, because the person approves the host.");
+  for (const h of r.headers) if (h.slice(0, Math.max(h.indexOf(":"), 0)).includes("{{")) throw new RequestError("A secret cannot be part of a header name, only of its value.");
   for (const n of used) if (!secretNames.includes(n)) throw new RequestError(`The secret ${n} is not stored. Add it with: araxia secret set ${n}`);
   const action: RequestAction = { ...commonFields(cfg), kind: "request", method: r.method, url: r.url, headers: r.headers, body: r.body, secrets: [...used].sort() };
   const problems = actionProblems(action);
@@ -42,7 +43,11 @@ export function buildRequest(cfg: Config, args: string[], secretNames: readonly 
 /** Every way a server is likely to repeat a value back: as is, in a URL or form, in base64 (also inside a longer base64 string, as Basic authentication has it), in hex and in JSON. */
 export function spellings(value: string): string[] {
   const bytes = Buffer.from(value, "utf8");
-  const out = new Set<string>([value, encodeURIComponent(value), encodeURIComponent(value).replaceAll("%20", "+"), JSON.stringify(value).slice(1, -1), bytes.toString("hex")]);
+  const pct = encodeURIComponent(value);
+  const lowerPct = pct.replace(/%[0-9A-F]{2}/g, (m) => m.toLowerCase());
+  const goJson = JSON.stringify(value).slice(1, -1).replace(/[&<>]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  const hex = bytes.toString("hex");
+  const out = new Set<string>([value, pct, pct.replaceAll("%20", "+"), lowerPct, lowerPct.replaceAll("%20", "+"), JSON.stringify(value).slice(1, -1), goJson, goJson.toUpperCase(), hex, hex.toUpperCase()]);
   for (const [k, drop] of [[0, 0], [1, 2], [2, 3]] as const) {
     const whole = Buffer.concat([Buffer.alloc(k), bytes]);
     const core = whole.toString("base64").replace(/=+$/, "").slice(drop, (whole.length % 3 === 0 ? undefined : -1));
@@ -55,6 +60,22 @@ export function spellings(value: string): string[] {
 export interface Sent {
   status: number;
   body: string;
+}
+
+/** The start of the body, up to a few times what is returned, so that a secret cut by the limit is still found and removed. */
+async function readCapped(res: Response): Promise<string> {
+  const limit = MAX_RESPONSE + 4096;
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = res.body?.getReader();
+  while (reader !== undefined && size < limit) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    size += value.length;
+  }
+  void reader?.cancel();
+  return Buffer.concat(chunks).subarray(0, limit).toString("utf8");
 }
 
 /** Puts the secrets in at the last moment and sends the request once. Secrets are removed from what comes back. */
@@ -75,10 +96,16 @@ export async function sendApproved(cfg: Config, action: RequestAction, receiptTe
       return encode ? encodeURIComponent(value) : value;
     });
   const headers = new Headers();
-  for (const line of action.headers) {
-    const at = line.indexOf(":");
-    if (at < 1) throw new RequestError(`The header "${line}" has no name.`);
-    headers.append(fill(line.slice(0, at), false).trim(), fill(line.slice(at + 1), false).trim());
+  try {
+    for (const line of action.headers) {
+      const at = line.indexOf(":");
+      if (at < 1) throw new RequestError(`The header "${line}" has no name.`);
+      headers.append(line.slice(0, at).trim(), fill(line.slice(at + 1), false).trim());
+    }
+  } catch (e) {
+    // the library's own message would quote the value
+    if (e instanceof RequestError) throw e;
+    throw new RequestError("A header could not be built, most likely because a stored secret has characters a header cannot hold.");
   }
   const hasBody = action.body !== "" && action.method !== "GET";
   let status = 0;
@@ -92,16 +119,19 @@ export async function sendApproved(cfg: Config, action: RequestAction, receiptTe
       signal: AbortSignal.timeout(30_000),
     });
     status = res.status;
-    text = (await res.text()).slice(0, MAX_RESPONSE);
+    text = await readCapped(res);
     if (status >= 300 && status < 400) text = `Redirect to ${res.headers.get("location") ?? "somewhere"} (not followed, because secrets were sent to the approved address only).\n${text}`;
   } catch (e) {
-    appendLog({ event: "finished", detail: `failed: ${e instanceof Error ? e.message : "error"}`, nonce: action.nonce }, home);
-    throw new RequestError(`The request failed: ${e instanceof Error ? e.message : "error"}`);
+    if (e instanceof RequestError) throw e;
+    // the message of a network error can quote the address, which may hold a secret
+    const why = e instanceof Error && e.name === "TimeoutError" ? "it took longer than 30 seconds" : "the connection failed";
+    appendLog({ event: "finished", detail: `failed: ${why}`, nonce: action.nonce }, home);
+    throw new RequestError(`The request failed: ${why}.`);
   }
   for (const name of action.secrets) {
     const value = secrets[name];
     if (value) for (const form of spellings(value)) text = text.split(form).join(`{{${name}}}`);
   }
   appendLog({ event: "finished", detail: `HTTP ${status}`, nonce: action.nonce }, home);
-  return { status, body: text };
+  return { status, body: text.slice(0, MAX_RESPONSE) };
 }

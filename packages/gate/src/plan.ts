@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import type { RunAction } from "@araxia/core";
+import { readProgramArgs } from "./interp.js";
 
 export class PlanError extends Error {}
 
@@ -61,13 +62,15 @@ export interface FileSig {
   realpath: string;
   size: number;
   mtimeMs: number;
+  /** Unlike the modification time, a program cannot set this one back. */
+  ctimeMs: number;
   ino: number;
 }
 
 function fileSig(path: string): FileSig {
   const real = realpathSync(path);
   const st = statSync(real);
-  return { realpath: real, size: st.size, mtimeMs: st.mtimeMs, ino: st.ino };
+  return { realpath: real, size: st.size, mtimeMs: st.mtimeMs, ctimeMs: st.ctimeMs, ino: st.ino };
 }
 
 function isExecutableFile(p: string): boolean {
@@ -136,10 +139,9 @@ const LIFECYCLE: Record<string, string[]> = {
   version: ["preversion", "version", "postversion"],
 };
 const LIFECYCLE_ALIAS: Record<string, string> = { i: "install", add: "install", ci: "install", "install-test": "install", it: "install" };
-const SHELLS = ["sh", "bash", "zsh", "dash", "ksh"];
+const NPM_COMMANDS = new Set(["run", "run-script", "rum", "urn", "test", "t", "tst", "start", "stop", "restart", "exec", "x", "dlx", ...Object.keys(LIFECYCLE), ...Object.keys(LIFECYCLE_ALIAS)]);
+const SHELLS = ["sh", "bash", "zsh", "dash", "ksh", "fish", "csh", "tcsh"];
 const INTERPRETERS = [...SHELLS, "node", "deno", "bun", "tsx", "ts-node", "python", "python3", "ruby", "perl", "php"];
-const VALUE_FLAGS = new Set(["-r", "--require", "--import", "--loader", "--experimental-loader", "-W", "-X", "-I", "-m"]);
-const INLINE_FLAGS = new Set(["-e", "-c", "-p", "--eval", "--print", "-E", "-r"]);
 
 interface Found {
   /** One line shown to the human. */
@@ -151,10 +153,12 @@ interface Found {
 }
 
 function packageScripts(pm: string, args: string[], cwd: string): Found | null {
-  const sub = args.find((a) => !a.startsWith("-"));
-  if (sub === undefined) return null;
-  const rest = args.slice(args.indexOf(sub) + 1).filter((a) => !a.startsWith("-"));
   const pkg = findPackageJson(cwd);
+  // an option such as --loglevel silent or --registry URL puts a word before the command, so the command is the first word that is one
+  const subAt = args.findIndex((a) => !a.startsWith("-") && (NPM_COMMANDS.has(a) || (pm !== "npm" && pkg?.scripts[a] !== undefined)));
+  if (subAt < 0) return null;
+  const sub = args[subAt]!;
+  const rest = args.slice(subAt + 1).filter((a) => !a.startsWith("-"));
   const names: string[] = [];
   let note = "";
   if (["run", "run-script", "rum", "urn"].includes(sub)) names.push(rest[0] ?? "");
@@ -199,34 +203,43 @@ export function gitAlias(cwd: string, name: string): string | null {
   return r.ok ? r.out.trim() : null;
 }
 
+const LOADS = /(?:require\(\s*|from\s+|import\s*\(?\s*)(?:'(\.{1,2}\/[^']+)'|"(\.{1,2}\/[^"]+)")/g;
+const MAX_LOADED = 40;
+
+/** The file a relative require or import names, with the endings node and bundlers would try. */
+function loadedFile(dir: string, spec: string): string | null {
+  const base = resolve(dir, spec);
+  for (const tail of ["", ".js", ".mjs", ".cjs", ".ts", ".json", "/index.js", "/index.ts"]) {
+    try {
+      if (statSync(base + tail).isFile()) return base + tail;
+    } catch {
+      /* try the next ending */
+    }
+  }
+  return null;
+}
+
 function scriptFiles(exe: string, argv: string[], cwd: string): Found | null {
   const name = basename(exe);
-  const files: string[] = [];
-  const args = argv.slice(1);
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i]!;
-    if (a === "--") {
-      if (args[i + 1] !== undefined) files.push(args[i + 1]!);
-      break;
-    }
-    if (INLINE_FLAGS.has(a) && !VALUE_FLAGS.has(a)) return null;
-    if (VALUE_FLAGS.has(a)) {
-      if (args[i + 1] !== undefined) files.push(args[i + 1]!);
-      i++;
-      continue;
-    }
-    if (a.startsWith("-")) continue;
-    files.push(a);
-    break;
-  }
+  const program = readProgramArgs(name.replace(/\d+(\.\d+)*$/, ""), argv.slice(1));
+  // a program given as text on the command line has no file to hash
+  if (program.code.length > 0 && program.file === null) return null;
+  const files = [...program.loads, ...(program.file === null ? [] : [program.file])];
   const parts: string[] = [];
   const shown: string[] = [];
-  for (const f of files) {
-    const p = resolve(cwd, f);
+  const queue = files.map((f) => resolve(cwd, f));
+  for (const [i, p] of queue.entries()) {
     const text = readTextIfSmall(p);
     if (text === null) continue;
-    shown.push(p);
+    if (i < files.length) shown.push(p);
     parts.push(`${p}\0${sha(text)}`);
+    // files the script loads by a relative path, since git may ignore them and a commit would not show a change
+    if (/^(node|tsx|ts-node|deno|bun)$/.test(name.replace(/\d+(\.\d+)*$/, "")) && queue.length < MAX_LOADED) {
+      for (const m of text.matchAll(LOADS)) {
+        const found = loadedFile(dirname(p), m[1] ?? m[2] ?? "");
+        if (found !== null && !queue.includes(found)) queue.push(found);
+      }
+    }
   }
   if (name === "make" && existsSync(join(cwd, "Makefile"))) {
     const t = readTextIfSmall(join(cwd, "Makefile"));
@@ -333,7 +346,7 @@ export function differs(approved: RunPlan, env: NodeJS.ProcessEnv): string | nul
   if (a.scriptSha256 !== b.scriptSha256) return "the script this command would run has changed";
   const p = approved.program;
   const q = now.program;
-  if (p.realpath !== q.realpath || p.size !== q.size || p.mtimeMs !== q.mtimeMs || p.ino !== q.ino) return "the program file was replaced or modified";
+  if (p.realpath !== q.realpath || p.size !== q.size || p.mtimeMs !== q.mtimeMs || p.ctimeMs !== q.ctimeMs || p.ino !== q.ino) return "the program file was replaced or modified";
   for (const [f, h] of Object.entries(approved.dirtyHashes)) {
     if (now.dirtyHashes[f] !== h) return `the file ${f} was edited`;
   }

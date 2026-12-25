@@ -13,7 +13,9 @@ export function renderAction(action: Action): string {
       continue;
     }
     out.push(`  ${row.label}:`);
-    for (const line of row.lines) for (const part of line.split("\n")) out.push(`      ${part}`);
+    // one argument per line: a line break inside an argument is written out, so it cannot pass for another argument
+    if (row.key === "argv") for (const line of row.lines) out.push(`      ${line.replaceAll("\n", "\\n")}`);
+    else for (const line of row.lines) for (const part of line.split("\n")) out.push(`      ${part}`);
   }
   out.push("");
   return out.join("\n");
