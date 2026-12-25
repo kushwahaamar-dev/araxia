@@ -40,7 +40,9 @@ const USAGE = `araxia: your agent asks, your fingerprint answers.
   araxia resume                             let the agent ask again after two refusals
   araxia log                                what was asked, answered and run
   araxia verify <receipt|nonce|file>        check a receipt against the pinned keys
+  araxia export <receipt|nonce|file>        print a file the site's /verify page can open
   araxia guard list|add|rm <rule>           commands that need approval
+  araxia presence required|off              also require the band to look worn when acting
   araxia status | hash | forget --yes
 `;
 
@@ -245,12 +247,32 @@ function showLog(): void {
 
 const NOT_PROVEN = "This does not prove that the person understood the text, that the key belongs to the person you think it does, or what happened after approval.";
 
+function receiptText(input: string): string {
+  const byNonce = `${stateDir()}/receipts/${input}.receipt`;
+  return (/^[A-Za-z0-9_-]{43}$/.test(input) && existsSync(byNonce) ? readFileSync(byNonce, "utf8") : existsSync(input) ? readFileSync(input, "utf8") : input).trim();
+}
+
+function exportCommand(args: string[]): void {
+  const input = args[0];
+  if (input === undefined) return fail("Usage: araxia export <receipt text | file | nonce>");
+  const cfg = requireConfig();
+  const text = receiptText(input);
+  let id: string;
+  try {
+    id = decodeReceipt(text).response.credentialId;
+  } catch {
+    return fail("That is not a receipt.");
+  }
+  const pinned = cfg.keys.find((k) => k.key.credentialId === id);
+  if (!pinned) return fail("This receipt was not signed by a key pinned on this machine.");
+  process.stdout.write(JSON.stringify({ receipt: text, pinned: pinned.key, rpId: pinned.rpId, origin: pinned.origin }, null, 2) + "\n");
+}
+
 async function verifyCommand(args: string[]): Promise<void> {
   const input = args[0];
   if (input === undefined) return fail("Usage: araxia verify <receipt text | file | nonce>");
   const cfg = requireConfig();
-  const byNonce = `${stateDir()}/receipts/${input}.receipt`;
-  const text = (/^[A-Za-z0-9_-]{43}$/.test(input) && existsSync(byNonce) ? readFileSync(byNonce, "utf8") : existsSync(input) ? readFileSync(input, "utf8") : input).trim();
+  const text = receiptText(input);
   let when = Date.now();
   try {
     const a = decodeReceipt(text).action;
@@ -271,6 +293,18 @@ async function verifyCommand(args: string[]): Promise<void> {
   say(v.ok ? "Every check passed, as of the time of the request." : "At least one check failed.");
   say(NOT_PROVEN);
   process.exit(v.ok ? 0 : 1);
+}
+
+async function presence(args: string[]): Promise<void> {
+  const [mode] = args;
+  if (mode !== "required" && mode !== "off") return fail("Usage: araxia presence required|off");
+  const cfg = requireConfig();
+  if (mode === "off" && cfg.presence === "required") {
+    requireTty("Turning presence off");
+    await confirmSelf(cfg, ["presence", "off"]);
+  }
+  updateConfig((c) => void (c.presence = mode));
+  say(mode === "required" ? "Presence is required. The band's bridge has to be running and answer READY each time something is carried out." : "Presence is off.");
 }
 
 async function guard(args: string[]): Promise<void> {
@@ -314,6 +348,8 @@ async function main(): Promise<void> {
       case "guard": return await guard(args);
       case "forget": return await forget(args);
       case "verify": return await verifyCommand(args);
+      case "export": return exportCommand(args);
+      case "presence": return await presence(args);
       case "resume":
         requireTty("Resuming");
         saveRefusals({ count: 0, pausedUntil: 0 });

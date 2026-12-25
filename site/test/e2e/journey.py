@@ -5,6 +5,7 @@
 Expects the site on http://localhost:42030 (npm run dev -w @araxia/site). Prints one line per step and exits 1 on the first failure.
 """
 import json
+import os
 import sys
 from pathlib import Path
 

@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { saveRefusals } from "../src/state.js";
-import { rig, tempDir } from "./helpers.js";
+import { approvedTicket, rig, tempDir } from "./helpers.js";
 
 const bundle = join(import.meta.dirname, "../dist/araxia.mjs");
 
@@ -54,6 +54,37 @@ describe("the command line", () => {
     expect(out.code).toBe(1);
     expect(out.err).toMatch(/FAIL format/);
     expect(out.err).toMatch(/does not prove/);
+  });
+});
+
+describe("presence setting", () => {
+  it("turns on freely and needs a person at a terminal to turn off", async () => {
+    const r = await rig();
+    const env = { ARAXIA_HOME: r.home };
+    expect(araxia(["presence", "required"], env).code).toBe(0);
+    expect(araxia(["status"], env).err).toMatch(/Presence: required/);
+    const off = araxia(["presence", "off"], env);
+    expect(off.code).toBe(4);
+    expect(off.err).toMatch(/needs a person at a terminal/);
+    expect(araxia(["status"], env).err).toMatch(/Presence: required/);
+  });
+});
+
+describe("export for the /verify page", () => {
+  it("prints the receipt with the pinned key it was signed by, and refuses one signed by a key that is not pinned", async () => {
+    const r = await rig();
+    const ticket = await approvedTicket(r, ["echo", "hi"], tempDir("cwd"));
+    const out = araxia(["export", ticket.receipt], { ARAXIA_HOME: r.home });
+    expect(out.code).toBe(0);
+    const file = JSON.parse(out.out) as { receipt: string; pinned: { credentialId: string }; rpId: string; origin: string };
+    expect(file.receipt).toBe(ticket.receipt);
+    expect(file.pinned.credentialId).toBe(r.cfg.keys[0]?.key.credentialId);
+    expect(file.rpId).toBe("araxia.test");
+    const other = await rig();
+    const stranger = araxia(["export", ticket.receipt], { ARAXIA_HOME: other.home });
+    expect(stranger.code).toBe(4);
+    expect(stranger.err).toMatch(/not signed by a key pinned/);
+    expect(araxia(["export", "nonsense"], { ARAXIA_HOME: r.home }).err).toMatch(/not a receipt/);
   });
 });
 
