@@ -174,10 +174,9 @@ async function secret(args: string[]): Promise<void> {
   fail("Usage: araxia secret set|list|rm <NAME>");
 }
 
-async function offerHook(args: string[]): Promise<void> {
+async function offerHook(args: string[], bundle: string): Promise<void> {
   if (!claudeIsHere()) return say("Claude Code was not found in your home folder, so no hook was added. `araxia hook` reads the PreToolUse JSON whenever you want to wire it up.");
-  const bundle = installBundle(stateDir());
-  say(`Claude Code is here. This goes into ~/.claude/settings.json (the program is a copy kept in ${stateDir()}/bin):\n${hookLines(bundle)}`);
+  say(`Claude Code is here. This goes into ~/.claude/settings.json:\n${hookLines(bundle)}`);
   let yes = flag(args, "--hook");
   if (yes === undefined) {
     const rl = createInterface({ input: process.stdin, output: process.stderr });
@@ -210,7 +209,9 @@ async function setup(args: string[]): Promise<void> {
   }
   appendLog({ event: "enrolled", detail: "local" }, home);
   say(`\nSet up. These commands will wait for you:\n  ${cfg.guard.join("\n  ")}\nChange the list with: araxia guard add|rm "<rule>"\n`);
-  await offerHook(args);
+  const bundle = installBundle(home);
+  say(`A copy of the program is kept in ${bundle}. Use it from now on: node ${bundle} run -- <command>\n`);
+  await offerHook(args, bundle);
 }
 
 async function pair(args: string[]): Promise<void> {

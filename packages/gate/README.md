@@ -28,6 +28,8 @@ All of these were run for this README, with a scratch `HOME` and Chrome's virtua
 | `araxia verify <receipt, file or nonce>` | Runs every check against the pinned keys and prints each result. |
 | `araxia guard list\|add\|rm RULE` | The commands that need approval. `rm` needs an approval. |
 | `araxia resume` | Lets the agent ask again after two refusals in a row paused it for five minutes. Needs a terminal. |
+| `araxia export <receipt, file or nonce>` | Prints a file that the site's `/verify` page can open: the receipt and the pinned key it was signed by. |
+| `araxia presence required\|off` | Turns the band check on or off. Turning it off needs a terminal and an approval. |
 | `araxia status`, `araxia hash`, `araxia forget --yes` | Summary, the approval page's SHA-256, and delete everything (an existing key must approve, and the Claude Code hook is removed). |
 
 Exit codes: the command's own code when it ran, 3 when you said no or asking is paused, 4 for everything else that stopped it.
@@ -133,7 +135,7 @@ An agent that can reach the same credentials another way can walk around any gat
 
 I broke each of these once and watched the tests fail, then restored them: skipping answer verification, a nonce claim that always succeeds, the Host check, the git commit comparison, the changed-file comparison at run time, shell unwrapping in the guard, and the page's button lock.
 
-Not checked here: real phones, real Touch ID, Safari and Firefox, a real band for presence, a real Claude Code session loading the hook, and any mailbox other than the in-memory one. The gate reads presence from `<state>/presence.json` (`{"presence":"READY","at":<unix seconds>}`, at most 10 seconds old) when `presence` is `required` in `config.json`. Nothing writes that file yet, so the band's bridge has to be taught to.
+Not checked here: real phones, real Touch ID, Safari and Firefox, a real band for presence, and a real Claude Code session loading the hook. With `presence` set to `required` the gate asks the band's bridge over `<state>/band.sock` (see `docs/band.md`) before it carries anything out. That path is tested against the real Python bridge playing a recording, not against a band.
 
 ## Files
 
