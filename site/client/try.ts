@@ -232,6 +232,7 @@ async function signed(signature: Bytes): Promise<void> {
 
 async function playRecorded(rec: Recorded): Promise<void> {
   state.action = rec.action;
+  state.receipt = { action: rec.action as unknown as JsonObject, response: { credentialId: "", authenticatorData: "", clientDataJSON: "", signature: rec.signature } };
   fillSheets(rec.action);
   await signed(fromB64u(rec.signature));
   say(`Recorded run. ${rec.how} It is not your fingerprint, and the answers below were recorded too.`);
@@ -256,7 +257,7 @@ function why(answer: Answer, copy: Action, expected: Action): string {
     const d = diffs(copy, expected)
       .map((k) => `${LABELS[k]}: the till expected "${(expected as unknown as Record<string, string>)[k]}", the copy says "${(copy as unknown as Record<string, string>)[k]}"`)
       .join(". ");
-    return `${d || "The copy differs from the order"}. The till made the order itself, and your fingerprint signed that one. Altering a copy afterwards does not change what you signed, so laid over the shop's copy it shows.`;
+    return `${d || "The copy differs from the order"}. Your fingerprint signed the till's version. Changing the agent's copy afterwards changes nothing about what you signed, and laid over the shop's copy the difference shows.`;
   }
   if (id === "nonce") return "Each approval carries a single-use number. The till writes it down before it acts, and it had already written this one down. A second handover pays nothing.";
   if (id === "time") return "The form said it was good until a set time, and that time is inside what you signed. After it the till will not act, whoever is holding the form.";

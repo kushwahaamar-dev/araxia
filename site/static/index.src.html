@@ -12,7 +12,7 @@
 <body class="page">
 <!--top-->
 
-<main id="main">
+<main id="main" class="home">
   <section class="hero" aria-labelledby="h1">
     <h1 id="h1">Your agent asks. Your fingerprint answers, for exactly that and nothing else.</h1>
     <p class="lede" id="lede">You play the agent. It wants to pay Maple Power $42. Approve with your own fingerprint, then try to cheat the shop's till.</p>
@@ -26,11 +26,10 @@
     <div class="tabs" role="group" aria-label="Which copy to look at">
         <!--tabs-->
     </div>
+    <div class="thumb" id="thumb" hidden><button class="approve" type="button" data-approve></button></div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
     <noscript><p class="status">This demo needs JavaScript to make a key and to touch it. The form above is the sample it fills in, and a recorded run is further down.</p></noscript>
   </section>
-
-  <div class="thumb" id="thumb" hidden><button class="approve" type="button" data-approve></button></div>
 
   <section class="answer" id="answer" aria-live="polite" aria-labelledby="h-answer" hidden>
     <div class="slip" id="slip">

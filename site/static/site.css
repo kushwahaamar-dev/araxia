@@ -165,3 +165,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 2.5r
 .numbers th:first-child, .numbers td:first-child { text-align: left; }
 .slip .verdict.good { color: #1d6b3a; }
 .slip .verdict.bad { color: #b0121f; }
+
+@media (min-width: 1000px) {
+  body.page { padding-bottom: 2rem; }
+  .home { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 40rem); column-gap: 4.5rem; justify-content: center; align-items: start; }
+  .home .hero { grid-column: 1; margin: 0; padding-top: 1.2rem; }
+  .home .desk { grid-column: 2; grid-row: 1 / 6; }
+  @media (min-height: 880px) { .home .desk { position: sticky; top: 0.6rem; } }
+  .home .answer, .home .cheats, .home .take { grid-column: 1; margin: 1.6rem 0 0; max-width: none; }
+  .home .recorded, .home .prose { grid-column: 1 / -1; width: 100%; max-width: 40rem; margin-left: auto; margin-right: auto; }
+  .top, .foot { max-width: 71.5rem; }
+}

@@ -1,5 +1,5 @@
 /* The carbon form. Paper, print, typed entries, carbon copies. Colours of the paper do not change with the theme; the desk does. */
-.press {
+:root {
   --paper-white: #fbf9f2;
   --paper-canary: #f5e58c;
   --paper-pink: #f2c4c8;
@@ -8,10 +8,12 @@
   --ink-pen: #14247a;
   --carbon-ink: #3a2fa6;
   --fold: rgb(40 30 10 / 0.16);
+}
+.press {
   container-type: inline-size;
   position: relative;
   display: grid;
-  max-width: 35rem;
+  max-width: 40rem;
   margin: 0 auto;
   padding: 0 0 2.2rem;
   perspective: 1400px;
@@ -29,7 +31,7 @@
   border: 0;
   border-radius: 1px;
   padding: 0 1.1rem 1.1rem 1.25rem;
-  font-size: clamp(13px, 3.9cqw, 16px);
+  font-size: clamp(13px, 3.9cqw, 17.5px);
   box-shadow: 0 1px 0 var(--fold), 0 10px 18px -12px rgb(30 20 0 / 0.55);
   transform-origin: 50% 0;
   transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.45s ease 0.15s;
@@ -147,7 +149,7 @@
 .stamp.show { animation: thud 0.28s cubic-bezier(0.2, 1.4, 0.5, 1) forwards; }
 @keyframes thud { from { opacity: 0; transform: rotate(-9deg) scale(1.6); } to { opacity: 0.88; transform: rotate(-9deg) scale(1); } }
 
-.tabs { display: none; position: relative; z-index: 5; display: flex; gap: 0.4rem; margin: 0 auto; max-width: 35rem; padding-top: 0; }
+.tabs { display: none; position: relative; z-index: 5; gap: 0.4rem; margin: 0 auto; max-width: 40rem; padding-top: 0; }
 .js .tabs { display: flex; }
 .tabs button {
   flex: 1; font: inherit; font-size: 0.78rem; font-weight: 600; text-align: left; color: #1b1b22; line-height: 1.2;
@@ -176,3 +178,9 @@
 .press .sheet-canary { z-index: 3; }
 .press .sheet-pink { z-index: 2; }
 .press .sheet-gold { z-index: 1; }
+.press[data-lay] .sheet-canary .holder { visibility: hidden; }
+
+@media (min-width: 1000px) {
+  .thumb { position: static; background: none; border: 0; padding: 0.9rem 0 0; max-width: 40rem; margin: 0 auto; }
+  .approve { max-width: none; }
+}
