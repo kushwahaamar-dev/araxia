@@ -39,6 +39,7 @@ describe("the answer that comes back to the agent", () => {
   it.each([
     ["percent-encoded, as a server that echoes the address does", (v: string) => encodeURIComponent(v)],
     ["base64, as Basic authentication carries it", (v: string) => Buffer.from(v).toString("base64")],
+    ["inside a longer base64 string, as user:password carries it", (v: string) => Buffer.from(`ab:${v}`).toString("base64")],
     ["as a JSON string with the quote escaped", (v: string) => JSON.stringify(v).slice(1, -1)],
   ])("a server that repeats the secret %s does not hand it to the agent", async (_why, encode) => {
     const r = await rig();
@@ -48,24 +49,19 @@ describe("the answer that comes back to the agent", () => {
     const { action, text } = await approved(r, ["GET", `http://127.0.0.1:${s.port}/`, "-H", "X-Key: {{KEY}}"], ["KEY"]);
     const body = (await sendApproved(r.cfg, action, text, r.home)).body;
     expect(body).not.toContain(encode(secret));
+    expect(body).not.toContain(encode(secret).slice(8, -4));
   });
 });
 
 describe("what is shown against what is sent", () => {
-  it("a path with dot segments is sent to a different path than the one written", async () => {
+  // fetch folds /a/../b to /b before sending, so the address the person saw is not the one that is hit. Such addresses are refused.
+  it.each([
+    ["a path with dot segments", "/v1/read-only/../admin/delete-all"],
+    ["an encoded dot segment", "/v1/safe/%2e%2e/admin"],
+    ["a dot segment half encoded", "/v1/safe/.%2E/admin"],
+  ])("%s is not accepted in an address", async (_why, path) => {
     const r = await rig();
-    const s = await serve(() => "ok");
-    const { action, text } = await approved(r, ["GET", `http://127.0.0.1:${s.port}/v1/read-only/../admin/delete-all`], []);
-    await sendApproved(r.cfg, action, text, r.home);
-    expect(s.paths[0]).toBe("/v1/read-only/../admin/delete-all");
-  });
-
-  it("an encoded dot segment is treated the same way", async () => {
-    const r = await rig();
-    const s = await serve(() => "ok");
-    const { action, text } = await approved(r, ["GET", `http://127.0.0.1:${s.port}/v1/safe/%2e%2e/admin`], []);
-    await sendApproved(r.cfg, action, text, r.home);
-    expect(s.paths[0]).toBe("/v1/safe/%2e%2e/admin");
+    expect(() => buildRequest(r.cfg, ["GET", `http://127.0.0.1:9${path}`], [])).toThrow(/path segments/);
   });
 
   it("a backslash, which the URL parser reads as a slash, is not accepted in an address", async () => {

@@ -12,7 +12,7 @@ function slot(url: URL): { key: string; wait: number } {
   const fromPath = api === "api" && box === "box" && rest.length === 0;
   const id = url.searchParams.get("id") ?? (fromPath ? pathId : "");
   const n = url.searchParams.get("n") ?? (fromPath ? pathN : "");
-  const number = /^\d{1,3}$/.test(n) ? Number(n) : -1;
+  const number = /^\d{1,9}$/.test(n) ? Number(n) : -1;
   if (!ID.test(id) || number < 0) throw new Refusal(400, "The mailbox address is not valid.");
   const waitText = url.searchParams.get("wait") ?? "0";
   const wait = /^\d{1,2}$/.test(waitText) ? Math.min(Number(waitText) * 1000, MAX_WAIT_MS) : 0;

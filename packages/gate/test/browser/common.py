@@ -11,7 +11,7 @@ import threading
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parents[2]
-BUNDLE = GATE / "dist" / "araxia.mjs"
+BUNDLE = GATE / "dist" / "araxia-test.mjs"
 SCRATCH = Path(os.environ.get("ARAXIA_SCRATCH", tempfile.gettempdir()))
 
 

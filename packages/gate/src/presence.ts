@@ -2,6 +2,7 @@ import { lstat } from "node:fs/promises";
 import { connect } from "node:net";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { TEST_BUILD } from "./testbuild.js";
 
 // Asks the band bridge on this machine whether the band looks worn. The bridge speaks one
 // JSON line over a Unix socket (bridge/server.py). This can only refuse: an answer that is
@@ -36,7 +37,7 @@ export function defaultSocketPath(env: NodeJS.ProcessEnv = process.env): string 
 }
 
 export function allowRecordedFromEnv(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env["ARAXIA_ALLOW_RECORDED_PRESENCE"] === "1";
+  return TEST_BUILD && env["ARAXIA_ALLOW_RECORDED_PRESENCE"] === "1";
 }
 
 export async function checkPresence(options: PresenceOptions = {}): Promise<PresenceVerdict> {

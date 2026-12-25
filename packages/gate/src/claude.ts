@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeF
 import { join } from "node:path";
 import { writeFileAtomic } from "./state.js";
 
-export const HOOK_MATCHER = "Bash|Read|Write|Edit|MultiEdit|NotebookEdit";
+export const HOOK_MATCHER = "Bash|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit";
 
 function settingsFile(): string {
   return join(process.env.HOME ?? "", ".claude", "settings.json");

@@ -174,9 +174,8 @@ describe("settings", () => {
     expect(defaultSocketPath({})).toMatch(/\.araxia\/band\.sock$/);
   });
 
-  it("reads the test switch only when it is exactly 1", () => {
-    expect(allowRecordedFromEnv({ ARAXIA_ALLOW_RECORDED_PRESENCE: "1" })).toBe(true);
-    for (const value of ["0", "true", "", "yes"]) {
+  it("ignores the recorded-band switch in a normal build", () => {
+    for (const value of ["1", "0", "true", ""]) {
       expect(allowRecordedFromEnv({ ARAXIA_ALLOW_RECORDED_PRESENCE: value })).toBe(false);
     }
     expect(allowRecordedFromEnv({})).toBe(false);

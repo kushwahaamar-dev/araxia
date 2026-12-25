@@ -27,6 +27,7 @@ import {
   type Config,
 } from "./state.js";
 import { renderAction, say } from "./terminal.js";
+import { TEST_BUILD } from "./testbuild.js";
 
 const USAGE = `araxia: your agent asks, your fingerprint answers.
 
@@ -54,7 +55,7 @@ function fail(message: string, code: number = EXIT.failed): never {
 }
 
 function requireTty(what: string): void {
-  if (process.stdin.isTTY || process.env.ARAXIA_ALLOW_NO_TTY === "1") return;
+  if (process.stdin.isTTY || (TEST_BUILD && process.env.ARAXIA_ALLOW_NO_TTY === "1")) return;
   fail(`${what} needs a person at a terminal, and this command has none.`);
 }
 
@@ -158,6 +159,12 @@ async function secret(args: string[]): Promise<void> {
   const [sub, name] = args;
   if (sub === "list") return void process.stdout.write(Object.keys(loadSecrets()).join("\n") + "\n");
   if (name === undefined || !/^[A-Za-z0-9_.-]+$/.test(name)) return fail("Usage: araxia secret set|rm <NAME>   (NAME uses letters, digits, _ . -)");
+  if ((sub === "set" || sub === "rm") && Object.hasOwn(loadSecrets(), name)) {
+    // replacing or removing a token changes whose identity an approved request acts as
+    requireTty(sub === "set" ? "Replacing a secret" : "Removing a secret");
+    const cfg = loadConfig();
+    if (cfg) await confirmSelf(cfg, ["secret", sub, name]);
+  }
   if (sub === "set") {
     ensureState();
     const value = (await readStdin()).replace(/\r?\n$/, "");
@@ -221,7 +228,7 @@ async function pair(args: string[]): Promise<void> {
   if (!site) return fail("Say where the phone page lives: araxia pair --site https://your-site");
   const u = new URL(site);
   if (u.protocol !== "https:" && u.hostname !== "localhost") return fail("A phone passkey needs an https address.");
-  await confirmSelf(cfg, ["pair"]);
+  await confirmSelf(cfg, ["pair", u.origin]);
   const secret = toB64u(newSecret());
   updateConfig((c) => {
     c.site = u.origin;

@@ -51,6 +51,17 @@ await build({
   legalComments: "none",
   logLevel: "warning",
 });
+// The copy the tests drive. It honours ARAXIA_ALLOW_NO_TTY and ARAXIA_ALLOW_RECORDED_PRESENCE; the shipped one does not.
+await build({
+  entryPoints: [at("src/cli.ts")],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  target: "node22",
+  outfile: at("dist/araxia-test.mjs"),
+  define: { __ARAXIA_TEST_BUILD__: "true" },
+  logLevel: "warning",
+});
 mkdirSync(at("dist"), { recursive: true });
 copyFileSync(at("approve.html"), at("dist/approve.html"));
 console.log(`approve.html ${html.length} bytes, sha256 ${readFileSync(at("approve.sha256"), "utf8").trim()}`);

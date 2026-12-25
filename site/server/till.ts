@@ -97,7 +97,7 @@ export function makeOrder(request: Request, ctx: Ctx): Promise<Response> {
     const body = await readJson(request, 2000);
     const visit = str(body, "visit", 64);
     const which = str(body, "order", 16);
-    if (!(which in ORDERS)) throw new Refusal(400, "The shop does not sell that.");
+    if (!Object.hasOwn(ORDERS, which)) throw new Refusal(400, "The shop does not sell that.");
     await loadVisit(ctx, visit);
     if ((await ctx.store.incr(`orders/${visit}`, HOUR)) > MAX_ORDERS) throw new Refusal(429, "This visit has used all its orders. Start again.");
     const asked = Math.floor(ctx.now() / 1000) * 1000;

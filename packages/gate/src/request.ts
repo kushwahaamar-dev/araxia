@@ -39,6 +39,19 @@ export function buildRequest(cfg: Config, args: string[], secretNames: readonly 
   return action;
 }
 
+/** Every way a server is likely to repeat a value back: as is, in a URL or form, in base64 (also inside a longer base64 string, as Basic authentication has it), in hex and in JSON. */
+export function spellings(value: string): string[] {
+  const bytes = Buffer.from(value, "utf8");
+  const out = new Set<string>([value, encodeURIComponent(value), encodeURIComponent(value).replaceAll("%20", "+"), JSON.stringify(value).slice(1, -1), bytes.toString("hex")]);
+  for (const [k, drop] of [[0, 0], [1, 2], [2, 3]] as const) {
+    const whole = Buffer.concat([Buffer.alloc(k), bytes]);
+    const core = whole.toString("base64").replace(/=+$/, "").slice(drop, (whole.length % 3 === 0 ? undefined : -1));
+    out.add(core);
+    out.add(core.replaceAll("+", "-").replaceAll("/", "_"));
+  }
+  return [...out].filter((t) => t.length >= Math.min(value.length, 6)).sort((a, b) => b.length - a.length);
+}
+
 export interface Sent {
   status: number;
   body: string;
@@ -87,7 +100,7 @@ export async function sendApproved(cfg: Config, action: RequestAction, receiptTe
   }
   for (const name of action.secrets) {
     const value = secrets[name];
-    if (value) text = text.split(value).join(`{{${name}}}`);
+    if (value) for (const form of spellings(value)) text = text.split(form).join(`{{${name}}}`);
   }
   appendLog({ event: "finished", detail: `HTTP ${status}`, nonce: action.nonce }, home);
   return { status, body: text };

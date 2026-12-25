@@ -14,7 +14,9 @@ interface HookInput {
   cwd?: unknown;
 }
 
-const FILE_TOOLS = ["Read", "Write", "Edit", "MultiEdit", "NotebookEdit"];
+const READ_TOOLS = ["Read", "Grep", "Glob"];
+const FILE_TOOLS = [...READ_TOOLS, "Write", "Edit", "MultiEdit", "NotebookEdit"];
+const SETTINGS = /\/\.claude\/settings[^/]*\.json$/;
 
 const shq = (s: string): string => `'${s.replaceAll("'", `'\\''`)}'`;
 
@@ -49,15 +51,25 @@ export async function handleHook(stdin: string, selfPath: string): Promise<HookR
   const home = stateDir();
 
   if (FILE_TOOLS.includes(tool)) {
-    const target = [toolInput.file_path, toolInput.notebook_path].find((p): p is string => typeof p === "string");
-    if (target !== undefined) {
-      let real = resolve(target);
-      try {
-        real = realpathSync(real);
-      } catch {
-        /* a file that does not exist yet is checked by its name */
-      }
-      if (real === home || real.startsWith(`${home}/`) || resolve(target).startsWith(`${home}/`)) return decision("deny", "araxia's state folder holds the pinned keys and secrets. An agent may not read or change it.");
+    const cwd = typeof input.cwd === "string" ? input.cwd : process.cwd();
+    const named = [toolInput.file_path, toolInput.notebook_path, toolInput.path].find((p): p is string => typeof p === "string");
+    // Grep and Glob search below a folder, so a search that starts above the state folder can reach it too
+    const searches = tool === "Grep" || tool === "Glob";
+    const target = resolve(cwd, named ?? (searches ? "." : "/"));
+    let real = target;
+    try {
+      real = realpathSync(target);
+    } catch {
+      /* a file that does not exist yet is checked by its name */
+    }
+    const inside = (p: string): boolean => p === home || p.startsWith(`${home}/`);
+    const reaches = (p: string): boolean => inside(p) || (searches && home.startsWith(`${p === "/" ? "" : p}/`));
+    const pattern = typeof toolInput.pattern === "string" && tool === "Glob" ? toolInput.pattern : "";
+    if (reaches(real) || reaches(target) || (pattern.startsWith("/") && reaches(resolve(pattern.replace(/[*?[{].*$/, "") || "/")))) {
+      return decision("deny", "araxia's state folder holds the pinned keys and secrets. An agent may not read or change it.");
+    }
+    if (!READ_TOOLS.includes(tool) && (SETTINGS.test(real) || SETTINGS.test(target))) {
+      return decision("deny", "These are the Claude Code settings that load araxia's hook. An agent may not change them.");
     }
     return { output: null };
   }

@@ -128,6 +128,12 @@ export interface Problem {
 const HIDDEN = /[\p{C}\p{Zl}\p{Zp}\p{Zs}\u034F\u115F\u1160\u17B4\u17B5\u180B-\u180D\u3164\uFE00-\uFE0F\uFFA0\u{E0100}-\u{E01EF}]/u;
 const CONFUSABLE_SCRIPTS = [/\p{Script=Latin}/u, /\p{Script=Cyrillic}/u, /\p{Script=Greek}/u, /\p{Script=Armenian}/u, /\p{Script=Cherokee}/u, /\p{Script=Coptic}/u];
 
+/** Letters of another alphabet that are drawn like Latin ones. A whole word made only of these reads as a Latin word. */
+const LOOKALIKES: readonly { name: string; script: RegExp; letters: RegExp }[] = [
+  { name: "Cyrillic", script: /\p{Script=Cyrillic}/u, letters: /^[АаВЕеКкМНОоРрСсТУуХхІіЈјЅѕ]+$/u },
+  { name: "Greek", script: /\p{Script=Greek}/u, letters: /^[ΑΒΕΖΗΙΚΜΝΟΡΤΥΧοανυικρχ]+$/u },
+];
+
 function isAllowedWhitespace(ch: string, multiline: boolean): boolean {
   return ch === " " || (multiline && (ch === "\n" || ch === "\t"));
 }
@@ -143,6 +149,11 @@ export function textProblems(text: string, multiline = false): string[] {
     const seen = CONFUSABLE_SCRIPTS.filter((re) => re.test(word));
     if (seen.length > 1) {
       out.push(`mixes alphabets inside the word "${visible(word)}", which can imitate another word`);
+      break;
+    }
+    const alike = LOOKALIKES.find((a) => a.letters.test(word) && a.script.test(word));
+    if (alike) {
+      out.push(`is written in ${alike.name} letters that look like Latin ones ("${visible(word)}")`);
       break;
     }
   }
@@ -187,6 +198,7 @@ function fieldProblems(spec: FieldSpec, value: unknown): string[] {
 
 function urlProblems(url: string): string[] {
   if (!/^[\x21-\x7e]+$/.test(url)) return ["must be ASCII with no spaces; percent-encode anything else"];
+  if (url.includes("\\")) return ["must not contain a backslash, which browsers and servers read as a slash"];
   let u: URL;
   try {
     u = new URL(url);
@@ -194,6 +206,8 @@ function urlProblems(url: string): string[] {
     return ["is not a valid address"];
   }
   const out: string[] = [];
+  const path = url.replace(/^[a-z]+:\/\/[^/?#]*/i, "").split(/[?#]/)[0]!;
+  if (path.split("/").some((seg) => /^(\.|%2e){1,2}$/i.test(seg))) out.push("must not contain . or .. path segments, because the request goes to the folded path");
   if (u.protocol !== "https:" && u.protocol !== "http:") out.push("must start with http or https");
   if (u.username !== "" || u.password !== "") out.push("must not carry a user name or password before the host");
   return out;

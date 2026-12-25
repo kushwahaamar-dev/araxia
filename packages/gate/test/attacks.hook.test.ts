@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HOOK_MATCHER } from "../src/claude.js";
 import { handleHook } from "../src/hook.js";
+import { saveRefusals } from "../src/state.js";
 import { rig, tempDir } from "./helpers.js";
 
 // Each test is an attack on the Claude Code hook. A failing test means the call went through unasked.
@@ -48,8 +49,11 @@ describe("file tools and the state folder", () => {
 });
 
 describe("Bash calls that never ask", () => {
+  // Asking waits for a person, so the test pauses asking: a command that needs a question is denied at once, one that does not is let through.
   it("a command that reads the state folder through a glob is asked about", async () => {
-    await rig();
-    expect(await call("Bash", { command: "cat ~/.ara*/secrets.json" })).not.toBe("pass");
+    const r = await rig();
+    saveRefusals({ count: 0, pausedUntil: Date.now() + 3_600_000 }, r.home);
+    expect(await call("Bash", { command: "ls" })).toBe("pass");
+    expect(await call("Bash", { command: "cat ~/.ara*/secrets.json" })).toBe("deny");
   });
 });
