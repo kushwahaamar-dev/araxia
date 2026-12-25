@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Verify a receipt - Araxia</title>
+<meta name="description" content="Check an Araxia receipt in your browser. Nothing is sent anywhere.">
+<!--css-->
+<script src="/assets/verify.js" defer></script>
+</head>
+<body class="page">
+<!--top-->
+<main id="main" class="doc">
+  <h1>Verify a receipt</h1>
+  <p class="lede">Every check runs in this page. The receipt and the key are not sent anywhere. You give the page a receipt and the public key you trust, and it shows each check on its own line.</p>
+
+  <form id="v" class="paper" autocomplete="off">
+    <div class="paper-top" aria-hidden="true"></div>
+    <div class="fields">
+      <p class="load"><label class="btn-link" for="file">Open a receipt file</label><input id="file" type="file" accept=".json,application/json,text/plain" class="visually-hidden"> <span class="small">Or paste below. Receipt files from the demo and the test vectors both work.</span></p>
+      <label class="field-box" for="receipt"><span class="label">Receipt</span><textarea id="receipt" rows="4" spellcheck="false" class="typed" required></textarea></label>
+      <fieldset class="field-box">
+        <legend class="label">The key you trust</legend>
+        <label class="inner" for="cred"><span class="label">Credential id</span><input id="cred" class="typed" spellcheck="false"></label>
+        <label class="inner" for="spki"><span class="label">Public key (SPKI, base64url)</span><input id="spki" class="typed" spellcheck="false"></label>
+        <label class="inner" for="alg"><span class="label">Algorithm</span><select id="alg" class="typed"><option>ES256</option><option>RS256</option><option>EdDSA</option></select></label>
+      </fieldset>
+      <fieldset class="field-box">
+        <legend class="label">Where the key was made</legend>
+        <label class="inner" for="rp"><span class="label">Site name (rp id)</span><input id="rp" class="typed" spellcheck="false" inputmode="url"></label>
+        <label class="inner" for="origin"><span class="label">Page address (origin)</span><input id="origin" class="typed" spellcheck="false" inputmode="url"></label>
+      </fieldset>
+      <label class="field-box" for="expected"><span class="label">The action you expected (optional JSON)</span><textarea id="expected" rows="2" spellcheck="false" class="typed"></textarea></label>
+      <p><button class="approve go" type="submit">Check the receipt</button></p>
+    </div>
+  </form>
+
+  <section id="result" class="result" aria-live="polite" hidden>
+    <div class="slip">
+      <h2>Result</h2>
+      <p class="verdict" id="summary"></p>
+      <p class="why" id="keyline"></p>
+      <ol id="lines" class="lines"></ol>
+    </div>
+    <section id="shown" class="shown" hidden>
+      <h2>What the receipt says was approved</h2>
+      <dl id="rows"></dl>
+    </section>
+    <section class="prose">
+      <h2>What passing does not prove</h2>
+      <ul>
+        <li>It does not prove the key is yours. It proves the signature belongs to the key you gave. Compare the credential id with the one your device or password manager lists.</li>
+        <li>It does not prove when the approval happened. The window in the receipt is what the machine that carried it out enforced at the time.</li>
+        <li>It does not prove the action was a good idea, or that it was carried out. It proves someone holding that key approved exactly these fields.</li>
+        <li>It does not show that nobody else used the approval. Only the machine that acted can say the single-use number was fresh.</li>
+      </ul>
+    </section>
+  </section>
+</main>
+<!--foot-->
+</body>
+</html>

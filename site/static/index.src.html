@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Araxia: your fingerprint approves one exact action</title>
+<meta name="description" content="Approve a payment with your own fingerprint, then try to cheat the shop's till. The till checks your key itself.">
+<!--css-->
+<script src="/assets/try.js" defer></script>
+</head>
+<body class="page">
+<!--top-->
+
+<main id="main">
+  <section class="hero" aria-labelledby="h1">
+    <h1 id="h1">Your agent asks. Your fingerprint answers, for exactly that and nothing else.</h1>
+    <p class="lede" id="lede">You play the agent. It wants to pay Maple Power $42. Approve with your own fingerprint, then try to cheat the shop's till.</p>
+  </section>
+
+  <section class="desk" id="form" aria-label="The approval form" data-try>
+    <div class="press" id="press" data-top="white">
+      <!--sheets-->
+      <span class="stamp" id="stamp" aria-hidden="true"></span>
+    </div>
+    <div class="tabs" role="group" aria-label="Which copy to look at">
+        <!--tabs-->
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <noscript><p class="status">This demo needs JavaScript to make a key and to touch it. The form above is the sample it fills in, and a recorded run is further down.</p></noscript>
+  </section>
+
+  <div class="thumb" id="thumb" hidden><button class="approve" type="button" data-approve></button></div>
+
+  <section class="answer" id="answer" aria-live="polite" aria-labelledby="h-answer" hidden>
+    <div class="slip" id="slip">
+      <h2 id="h-answer">The till says</h2>
+      <p class="verdict" id="verdict"></p>
+      <p class="why" id="why"></p>
+      <details class="all"><summary>All the checks the till ran</summary><ol id="checks"></ol></details>
+    </div>
+  </section>
+
+  <section class="cheats" id="cheats" aria-labelledby="h-cheat" hidden>
+    <h2 id="h-cheat">You hold the signed form. Cheat.</h2>
+    <p>The shop's till is a separate program. It knows one thing about you: the public key your device made a minute ago. It built the order itself, so it also knows what it expects to be paid. Each button is something a careless or hijacked agent could try.</p>
+    <ul class="cheat-list">
+      <li><button type="button" data-cheat="amount"><b>Change the amount</b><span>Make it 4200.00 on the agent's copy.</span></button></li>
+      <li><button type="button" data-cheat="payee"><b>Change who gets it</b><span>Send it to Maple Powr, a name that looks the same.</span></button></li>
+      <li><button type="button" data-cheat="twice"><b>Use it twice</b><span>Pay once, then hand over the same approval again.</span></button></li>
+      <li><button type="button" data-cheat="other"><b>Use it for something else</b><span>Hand the same approval over for a $42 storage bill.</span></button></li>
+      <li><button type="button" data-cheat="late"><b>Let it run out</b><span>Wait for the minute to end, then hand it over.</span></button></li>
+    </ul>
+    <p><button type="button" class="real" data-cheat="real"><b>Pay the real thing</b><span>Hand it over as it is. It goes through, once.</span></button></p>
+  </section>
+
+  <section class="take" id="take" aria-labelledby="h-take" hidden>
+    <h2 id="h-take">Take the receipt with you</h2>
+    <p>The goldenrod copy is a receipt. It holds the action and your device's signature, with no account and no name. Anyone can check it later without asking us. The check runs in their browser.</p>
+    <p class="row"><a class="btn-link" id="dl" download="araxia-demo-receipt.json" href="#">Download the receipt</a> <a class="btn-link" id="check-it" href="/verify">Check it on the verify page</a> <button type="button" class="btn-link" id="again">Start over</button></p>
+  </section>
+
+  <!--recorded-->
+
+  <section class="prose" aria-labelledby="h-how">
+    <h2 id="h-how">What just happened</h2>
+    <p>Your device signed a hash of the action as the page printed it: who gets paid, how much, in what currency, for what, and until when. The till sent the fields, including a fresh single-use number. The page worked out the hash itself from the fields it showed you, so nobody could hand it a different one.</p>
+    <p>The till checks the signature against the public key it was given at the start, with no help from this site's other parts. It builds the action it is about to carry out and checks your signature against that, never against the copy that came back. Then it writes the single-use number down before it acts, so ten requests at once still pay once.</p>
+    <p>Change anything on the copy and it no longer matches the shop's. A carbon form works the same way: the pen marks every sheet, and a sheet someone altered afterwards will not match the others laid on top of it.</p>
+  </section>
+
+  <section class="prose" aria-labelledby="h-use">
+    <h2 id="h-use">For your own agent</h2>
+    <p>The same check guards commands on your machine. A small program, <code>araxia</code>, sits between a coding agent and the things that can hurt: <code>vercel deploy --prod</code>, a package publish, a force-push, a payment. It shows the exact argument list on your phone or laptop, waits for your fingerprint, checks again that nothing changed, and then runs exactly that list. Setup and the Claude Code hook are in the <a href="https://github.com/kushwahaamar-dev/araxia">repository</a>.</p>
+    <h3>What the mailbox can see</h3>
+    <p>Phones talk to your machine through a mailbox on this site. It sees random ids, message sizes and times. It cannot read a message, change one, or approve for you, because the key that decides is your device's and your machine pins it.</p>
+    <h3>What this does not stop</h3>
+    <p>An agent that can reach the same credentials some other way can walk around any gate. The fix is to keep the credentials where only the gate can use them, and to have the agent's harness enforce the hook. This demo keeps nothing for longer than an hour, and the key it asks your device for is only ever used by this page.</p>
+  </section>
+</main>
+
+<!--foot-->
+
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4"/></filter>
+</svg>
+</body>
+</html>

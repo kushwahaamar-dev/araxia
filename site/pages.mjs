@@ -1,0 +1,59 @@
+// Page pieces that are written once and used in several places.
+export const COPIES = [
+  { id: "white", name: "White", who: "the agent's copy", title: "White copy. The agent carries this one." },
+  { id: "canary", name: "Canary", who: "the shop's copy", title: "Canary copy. The shop's till keeps this one." },
+  { id: "pink", name: "Pink", who: "your copy", title: "Pink copy. This one is yours." },
+  { id: "gold", name: "Goldenrod", who: "the receipt", title: "Goldenrod copy. The receipt anyone can check later." },
+];
+
+const SAMPLE = {
+  payee: "Maple Power",
+  amount: "42.00",
+  currency: "USD",
+  memo: "Electric bill, account 3381, December",
+  asked: "Set when you start",
+  until: "A minute later",
+  nonce: "Printed when you start",
+};
+
+const box = (cls, label, key, extra = "") => `
+        <div class="box ${cls}" data-box="${key}"><span class="label">${label}${extra}</span><span class="value" data-f="${key}">${SAMPLE[key]}</span></div>`;
+
+function sheet(copy, first) {
+  const carbon = first ? "" : " carbon";
+  const sign = `<div class="box sign wide" data-box="sign"><span class="label">Approved by fingerprint</span><span class="guide"></span><svg class="mark" viewBox="0 0 300 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-mark></svg><span class="mark-id" data-f="markid"></span></div>`;
+  return `
+    <article class="sheet sheet-${copy.id}${carbon}" id="sheet-${copy.id}" data-sheet="${copy.id}" aria-labelledby="t-${copy.id}">
+      <div class="stub" aria-hidden="true"></div>
+      <header class="sheet-head"><h2 id="t-${copy.id}">Payment approval</h2><p class="serial">No. <span data-f="serial">......</span></p></header>
+      <p class="holder">${copy.title}</p>
+      <div class="form-grid">${box("loud wide", "Pay to", "payee")}${box("loud", "Amount", "amount")}${box("loud", "Currency", "currency")}${box("wide", "For", "memo")}${box("time", "Asked at", "asked")}${box("time", "Valid until", "until", ' <span data-f="left"></span>')}${box("quiet wide", "Single-use number", "nonce")}
+        ${sign}
+      </div>
+    </article>`;
+}
+
+export const sheets = () => COPIES.map((c, i) => sheet(c, i === 0)).join("");
+
+export const tabs = () =>
+  COPIES.map((c, i) => `<button type="button" class="tab-${c.id}" data-tab="${c.id}" aria-pressed="${i === 0}">${c.name}<small>${c.who}</small></button>`).join("\n        ");
+
+export const css = `<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/form.css">
+<link rel="stylesheet" href="/press.css">
+<link rel="stylesheet" href="/site.css">`;
+
+export const top = `<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <a class="brand" href="/">Araxia</a>
+  <nav aria-label="Pages">
+    <a href="/verify">Verify a receipt</a>
+    <a href="/spec">Format</a>
+    <a href="/band">Heart-rate band</a>
+    <a href="https://github.com/kushwahaamar-dev/araxia">Source</a>
+  </nav>
+</header>`;
+
+export const foot = `<footer class="foot">
+  <p>Araxia is open source under the MIT license. The hackathon version is under the tag <code>hackrice-2026</code>. The demo keeps nothing for longer than an hour.</p>
+</footer>`;

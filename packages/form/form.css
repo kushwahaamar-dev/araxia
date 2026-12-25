@@ -1,5 +1,5 @@
 /* The carbon form: sheets, boxes and typed entries. Shared by the approval page and the site.
-   Font files are not referenced here; formCss() adds the font rules.
+   Font files are not referenced here; formCss() adds the font rules. */
 
 :root {
   --sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
