@@ -4,7 +4,7 @@
 
 If you discover a security vulnerability in Araxia (passkey binding, evidence signature verification, wearable presence attestation, or atomic execution), do not open a public GitHub issue.
 
-Send a report to `amar.kushwaha.dev@gmail.com` with:
+Report it through GitHub: Security tab of this repository, "Report a vulnerability" (private).
 
 - A description of the vulnerability and affected component.
 - Minimal reproduction steps or a proof-of-concept test case.

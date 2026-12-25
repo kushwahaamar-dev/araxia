@@ -1,0 +1,45 @@
+{
+  "name": "rs256-run",
+  "description": "A valid receipt signed with RS256, checked against the action the verifier expected.",
+  "expect": {
+    "ok": true,
+    "fails": []
+  },
+  "receipt": "eyJhY3Rpb24iOnsiYXJndiI6WyJ2ZXJjZWwiLCJkZXBsb3kiLCItLXByb2QiXSwiYXNrZWQiOiIyMDI2LTEyLTI1VDEwOjAwOjAwWiIsImNvbW1pdCI6IjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1NjciLCJjd2QiOiIvaG9tZS9kZXYvc2hvcCIsImRpcnR5IjpbInNyYy9hcHAudHMiXSwiZm9yIjoiZ2F0ZV9sb2NhbF8xIiwia2luZCI6InJ1biIsIm5vbmNlIjoiQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSUNBZ0lDQWdJQ0FnSSIsInNjcmlwdCI6Im5vbmUiLCJzY3JpcHRTaGEyNTYiOiJub25lIiwidW50aWwiOiIyMDI2LTEyLTI1VDEwOjA1OjAwWiIsInYiOjJ9LCJyZXNwb25zZSI6eyJhdXRoZW50aWNhdG9yRGF0YSI6InlMRm41RHlzX2R3c3JnUVdMUGZ4ZFAydlFCdzRiVUloaUZrbTk1eFE5cTRGQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lVWE41WlVKdVMwUmZibXQxWXpaUmEyaFhXalZ0WVdoRU0xQlVSRTR5WkVKUGFsUktWMlpDTWxrM1NTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZZWEpoZUdsaExuUmxjM1FpTENKamNtOXpjMDl5YVdkcGJpSTZabUZzYzJWOSIsImNyZWRlbnRpYWxJZCI6IkpuWDhGQWEwZDVkcWhrT0NKcnVhemJvODNUSGhJOWc5QjVDWm5ldzBvaWciLCJzaWduYXR1cmUiOiJBNmhTXzRoSkktVUprc0VtSkQ1US1oRlFrU0J4Xy1CMVcyUDZfZk0zOFc4TWlfaFQ2V0stUTJnY0lET3NTRmtiYWZmNnAyRWVfZXRTY3d2Q1pnb1JIOVB2a1RYZDV5S2drelhSYU9zYVFkN2tIbDg2aHAzSloxaEp3d0VIZWxUT1dLanhaNHpHU3g0ZW9rWjFMUE9TbVVsRzdESlhtS3Z6T2FjVzZXVnZOSDBBbVhqRkRFLXczRUV5RkdNdk9INGpnTERrUHhONDZDbHZLOXNBbWFCU01EZWJQbUx1UTlPeW42MWljNldmR243cUZJMmZlOXM0a085OXJEcDRHcjlwZGNiZWtOMlpHTWlIOFpmekVOb2Q5clZxX25wQlpKbUpTREJ2cGRuYTdpLWlCNEFJcWE1bDVhVC1ZVEZwbkJpYU9Sck16ZFpYQ0ViVFIwMjFmeDY2cFEifX0",
+  "input": {
+    "expected": {
+      "v": 2,
+      "for": "gate_local_1",
+      "nonce": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+      "asked": "2026-12-25T10:00:00Z",
+      "until": "2026-12-25T10:05:00Z",
+      "kind": "run",
+      "argv": [
+        "vercel",
+        "deploy",
+        "--prod"
+      ],
+      "cwd": "/home/dev/shop",
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "dirty": [
+        "src/app.ts"
+      ],
+      "script": "none",
+      "scriptSha256": "none"
+    },
+    "keys": [
+      {
+        "credentialId": "JnX8FAa0d5dqhkOCJruazbo83THhI9g9B5CZnew0oig",
+        "alg": "RS256",
+        "publicKey": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA6QYVBWnXn7m7OegbSmNmNoOPJTWW4YBdEoaEAqprEOpELtVjK2bD3JF-Sz_r8xGu9bYUBwdI_SRjv47CE8SlyGWv-6LHXfSVJIpkkzsb8iOrIkFOyxAKLU9SFC_YrKeGuQsmnqlrnKqkkOeC1Z9Lly-LOCX3wQPc5DgNlCWoJanTWBjHeKF7vEbZSXTvKBn6YQ6WXTwtnVRE5NZYFRMtOjUSu-PadoWjs9eWVbzawTCas46qR5FbEzPQjerdS_MKj1Y4eMIKbc9Q3EcU2EEUogN7D9EvgdpSBk9b3b_bdGX8E5XOBsowXlRQ36fCY1Smo8GydT3voyCbBxnGUk_ESQIDAQAB"
+      }
+    ],
+    "rpIds": [
+      "araxia.test"
+    ],
+    "origins": [
+      "https://araxia.test"
+    ],
+    "now": "2026-12-25T10:00:30.000Z"
+  }
+}

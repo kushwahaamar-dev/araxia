@@ -32,8 +32,8 @@ def default_roster() -> dict:
         "active_user": "u_amar",
         "people": {
             "u_amar": {"label": "Amar", "centroid": 110.0, "sd": 10.0},
-            "u_laksh": {"label": "Laksh", "centroid": 93.4, "sd": 3.4},
-            "u_jagrati": {"label": "Jagrati", "centroid": None, "sd": None},
+            "u_alice": {"label": "Alice", "centroid": 93.4, "sd": 3.4},
+            "u_bob": {"label": "Bob", "centroid": None, "sd": None},
         },
     }
 

@@ -1,0 +1,108 @@
+{
+  "source": "RFC 8785 (JSON Canonicalization Scheme): section 3.2.2 sample, section 3.2.3 sorting sample, appendix B number serialization table",
+  "numbers": [
+    {
+      "ieee754": "0000000000000000",
+      "text": "0"
+    },
+    {
+      "ieee754": "8000000000000000",
+      "text": "0"
+    },
+    {
+      "ieee754": "0000000000000001",
+      "text": "5e-324"
+    },
+    {
+      "ieee754": "8000000000000001",
+      "text": "-5e-324"
+    },
+    {
+      "ieee754": "7fefffffffffffff",
+      "text": "1.7976931348623157e+308"
+    },
+    {
+      "ieee754": "ffefffffffffffff",
+      "text": "-1.7976931348623157e+308"
+    },
+    {
+      "ieee754": "4340000000000000",
+      "text": "9007199254740992"
+    },
+    {
+      "ieee754": "c340000000000000",
+      "text": "-9007199254740992"
+    },
+    {
+      "ieee754": "4430000000000000",
+      "text": "295147905179352830000"
+    },
+    {
+      "ieee754": "44b52d02c7e14af6",
+      "text": "1e+23"
+    },
+    {
+      "ieee754": "444b1ae4d6e2ef50",
+      "text": "1e+21"
+    },
+    {
+      "ieee754": "3eb0c6f7a0b5ed8d",
+      "text": "0.000001"
+    },
+    {
+      "ieee754": "3eb0c6f7a0b5ed8c",
+      "text": "9.999999999999997e-7"
+    }
+  ],
+  "documents": [
+    {
+      "name": "section 3.2.2 sample",
+      "input": "{\n  \"numbers\": [333333333.33333329, 1E30, 4.50, 2e-3, 0.000000000000000000000000001],\n  \"string\": \"\\u20ac$\\u000F\\u000aA'\\u0042\\u0022\\u005c\\\\\\\"\\/\",\n  \"literals\": [null, true, false]\n}",
+      "output": "{\"literals\":[null,true,false],\"numbers\":[333333333.3333333,1e+30,4.5,0.002,1e-27],\"string\":\"€$\\u000f\\nA'B\\\"\\\\\\\\\\\"/\"}"
+    },
+    {
+      "name": "section 3.2.3 key sorting",
+      "input": "{\"\\u20ac\":\"Euro Sign\",\"\\r\":\"Carriage Return\",\"\\ufb33\":\"Hebrew Letter Dalet With Dagesh\",\"1\":\"One\",\"\\ud83d\\ude00\":\"Emoji: Grinning Face\",\"\\u0080\":\"Control\",\"\\u00f6\":\"Latin Small Letter O With Diaeresis\"}",
+      "output": "{\"\\r\":\"Carriage Return\",\"1\":\"One\",\"\":\"Control\",\"ö\":\"Latin Small Letter O With Diaeresis\",\"€\":\"Euro Sign\",\"😀\":\"Emoji: Grinning Face\",\"דּ\":\"Hebrew Letter Dalet With Dagesh\"}"
+    },
+    {
+      "name": "nested and empty",
+      "input": "{\"b\":{},\"a\":[],\"c\":[{\"z\":1,\"y\":2}]}",
+      "output": "{\"a\":[],\"b\":{},\"c\":[{\"y\":2,\"z\":1}]}"
+    }
+  ],
+  "rejected": [
+    {
+      "name": "duplicate key",
+      "input": "{\"a\":1,\"a\":2}"
+    },
+    {
+      "name": "trailing data",
+      "input": "{\"a\":1} x"
+    },
+    {
+      "name": "trailing comma",
+      "input": "[1,]"
+    },
+    {
+      "name": "leading zero",
+      "input": "[01]"
+    },
+    {
+      "name": "unpaired surrogate",
+      "input": "\"\\ud800\""
+    },
+    {
+      "name": "raw control character",
+      "input": "\"a\tb\""
+    },
+    {
+      "name": "number out of range",
+      "input": "1e999"
+    },
+    {
+      "name": "single quotes",
+      "input": "{'a':1}"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "expired",
+  "description": "The receipt is checked after its validity window.",
+  "expect": {
+    "ok": false,
+    "fails": [
+      "time"
+    ]
+  },
+  "receipt": "eyJhY3Rpb24iOnsiYW1vdW50IjoiNDIuMDAiLCJhc2tlZCI6IjIwMjYtMTItMjVUMTA6MDA6MDBaIiwiY3VycmVuY3kiOiJVU0QiLCJmb3IiOiJnYXRlX2xvY2FsXzEiLCJraW5kIjoicGF5IiwibWVtbyI6IkRlY2VtYmVyIGVsZWN0cmljaXR5Iiwibm9uY2UiOiJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFIiwicGF5ZWUiOiJNYXBsZSBQb3dlciIsInVudGlsIjoiMjAyNi0xMi0yNVQxMDowNTowMFoiLCJ2IjoyfSwicmVzcG9uc2UiOnsiYXV0aGVudGljYXRvckRhdGEiOiJ5TEZuNUR5c19kd3NyZ1FXTFBmeGRQMnZRQnc0YlVJaGlGa205NXhROXE0RkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pV0ZWYVMzaGlVVlpGZDJjek9HRnJURVpGVGtnMVoxcFROa1V6YlVwRVMwaE1WRUo0T0ZnNVdIYzRWU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2WVhKaGVHbGhMblJsYzNRaUxDSmpjbTl6YzA5eWFXZHBiaUk2Wm1Gc2MyVjkiLCJjcmVkZW50aWFsSWQiOiI3Z1RGTjUtYUtMOEJBcDFjdWF3ZFR3X0FkM3J4M3hNX3ZHeGZpM0pYSWFvIiwic2lnbmF0dXJlIjoiTUVVQ0lGZjBtcUs3TkhWRElmempxTUJ4M2hNdE55RnhhV0ZXUXVURHpFOXUxaFhZQWlFQTlTYW81d0FWTjdoNXF5WnRtRmRFelRLUmxsWV9sakVIQ2M1akZUMjhBeDgifX0",
+  "input": {
+    "expected": {
+      "v": 2,
+      "for": "gate_local_1",
+      "nonce": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+      "asked": "2026-12-25T10:00:00Z",
+      "until": "2026-12-25T10:05:00Z",
+      "kind": "pay",
+      "payee": "Maple Power",
+      "amount": "42.00",
+      "currency": "USD",
+      "memo": "December electricity"
+    },
+    "keys": [
+      {
+        "credentialId": "7gTFN5-aKL8BAp1cuawdTw_Ad3rx3xM_vGxfi3JXIao",
+        "alg": "ES256",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpBueKhVrbrztpgckN5-a5vUTnk5GGvScvqlptC_YGPjwmBptsiizQztv79lQCimRQHAwo_Hxlw3Q_VtNs9WBOQ"
+      }
+    ],
+    "rpIds": [
+      "araxia.test"
+    ],
+    "origins": [
+      "https://araxia.test"
+    ],
+    "now": "2026-12-25T10:10:00Z"
+  }
+}

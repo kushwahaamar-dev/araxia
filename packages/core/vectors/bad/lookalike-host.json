@@ -1,0 +1,45 @@
+{
+  "name": "lookalike-host",
+  "description": "The address uses a non-ASCII host.",
+  "expect": {
+    "ok": false,
+    "fails": [
+      "plain"
+    ]
+  },
+  "receipt": "eyJhY3Rpb24iOnsiYXNrZWQiOiIyMDI2LTEyLTI1VDEwOjAwOjAwWiIsImJvZHkiOiJ7XCJhbW91bnRcIjo0MjAwfSIsImZvciI6ImdhdGVfbG9jYWxfMSIsImhlYWRlcnMiOlsiQXV0aG9yaXphdGlvbjogQmVhcmVyIHt7U0hPUF9UT0tFTn19IiwiQ29udGVudC1UeXBlOiBhcHBsaWNhdGlvbi9qc29uIl0sImtpbmQiOiJyZXF1ZXN0IiwibWV0aG9kIjoiUE9TVCIsIm5vbmNlIjoiQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TURBd01EQXdNREF3TSIsInNlY3JldHMiOlsiU0hPUF9UT0tFTiJdLCJ1bnRpbCI6IjIwMjYtMTItMjVUMTA6MDU6MDBaIiwidXJsIjoiaHR0cHM6Ly9hcGkuZXjQsG1wbGUuY29tL3YxL2NoYXJnZXMiLCJ2IjoyfSwicmVzcG9uc2UiOnsiYXV0aGVudGljYXRvckRhdGEiOiJ5TEZuNUR5c19kd3NyZ1FXTFBmeGRQMnZRQnc0YlVJaGlGa205NXhROXE0RkFBQUFBUSIsImNsaWVudERhdGFKU09OIjoiZXlKMGVYQmxJam9pZDJWaVlYVjBhRzR1WjJWMElpd2lZMmhoYkd4bGJtZGxJam9pWm5SUlZteHZNMFpGTVZBMloxZFNTbHBvT0VOdlkyRXhORkYyVUdGbVVHUjVNV1ZRV1RKMU1IZGhSU0lzSW05eWFXZHBiaUk2SW1oMGRIQnpPaTh2WVhKaGVHbGhMblJsYzNRaUxDSmpjbTl6YzA5eWFXZHBiaUk2Wm1Gc2MyVjkiLCJjcmVkZW50aWFsSWQiOiI3Z1RGTjUtYUtMOEJBcDFjdWF3ZFR3X0FkM3J4M3hNX3ZHeGZpM0pYSWFvIiwic2lnbmF0dXJlIjoiTUVVQ0lFMXd2Zk5PZVptSTJPLWpzWWRWaVAzSmYzbm9YWGh6bGRYeUljUzNkSy1yQWlFQW9oXzhkMXhWUmlieUNyUFhMRnYxdERWeEFJN2ZLN01kTW5rczVnTHFvQ2sifX0",
+  "input": {
+    "expected": {
+      "v": 2,
+      "for": "gate_local_1",
+      "nonce": "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM",
+      "asked": "2026-12-25T10:00:00Z",
+      "until": "2026-12-25T10:05:00Z",
+      "kind": "request",
+      "method": "POST",
+      "url": "https://api.exаmple.com/v1/charges",
+      "headers": [
+        "Authorization: Bearer {{SHOP_TOKEN}}",
+        "Content-Type: application/json"
+      ],
+      "body": "{\"amount\":4200}",
+      "secrets": [
+        "SHOP_TOKEN"
+      ]
+    },
+    "keys": [
+      {
+        "credentialId": "7gTFN5-aKL8BAp1cuawdTw_Ad3rx3xM_vGxfi3JXIao",
+        "alg": "ES256",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpBueKhVrbrztpgckN5-a5vUTnk5GGvScvqlptC_YGPjwmBptsiizQztv79lQCimRQHAwo_Hxlw3Q_VtNs9WBOQ"
+      }
+    ],
+    "rpIds": [
+      "araxia.test"
+    ],
+    "origins": [
+      "https://araxia.test"
+    ],
+    "now": "2026-12-25T10:00:30.000Z"
+  }
+}

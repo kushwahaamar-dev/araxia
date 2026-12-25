@@ -23,7 +23,6 @@ bugreport*/
 .ruff_cache/
 node_modules/
 .next/
-web/data/
 
 # OAuth client downloads and local secrets
 .env.local

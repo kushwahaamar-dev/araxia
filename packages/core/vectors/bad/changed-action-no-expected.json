@@ -1,0 +1,28 @@
+{
+  "name": "changed-action-no-expected",
+  "description": "The same change with no expected action: the challenge no longer matches.",
+  "expect": {
+    "ok": false,
+    "fails": [
+      "challenge"
+    ]
+  },
+  "receipt": "eyJhY3Rpb24iOnsiYW1vdW50IjoiNDIwMC4wMCIsImFza2VkIjoiMjAyNi0xMi0yNVQxMDowMDowMFoiLCJjdXJyZW5jeSI6IlVTRCIsImZvciI6ImdhdGVfbG9jYWxfMSIsImtpbmQiOiJwYXkiLCJtZW1vIjoiRGVjZW1iZXIgZWxlY3RyaWNpdHkiLCJub25jZSI6IkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUUiLCJwYXllZSI6Ik1hcGxlIFBvd2VyIiwidW50aWwiOiIyMDI2LTEyLTI1VDEwOjA1OjAwWiIsInYiOjJ9LCJyZXNwb25zZSI6eyJhdXRoZW50aWNhdG9yRGF0YSI6InlMRm41RHlzX2R3c3JnUVdMUGZ4ZFAydlFCdzRiVUloaUZrbTk1eFE5cTRGQUFBQUFRIiwiY2xpZW50RGF0YUpTT04iOiJleUowZVhCbElqb2lkMlZpWVhWMGFHNHVaMlYwSWl3aVkyaGhiR3hsYm1kbElqb2lXRlZhUzNoaVVWWkZkMmN6T0dGclRFWkZUa2cxWjFwVE5rVXpiVXBFUzBoTVZFSjRPRmc1V0hjNFZTSXNJbTl5YVdkcGJpSTZJbWgwZEhCek9pOHZZWEpoZUdsaExuUmxjM1FpTENKamNtOXpjMDl5YVdkcGJpSTZabUZzYzJWOSIsImNyZWRlbnRpYWxJZCI6IjdnVEZONS1hS0w4QkFwMWN1YXdkVHdfQWQzcngzeE1fdkd4ZmkzSlhJYW8iLCJzaWduYXR1cmUiOiJNRVlDSVFDTnBBOXlkTzV4X28yOWlZOEYwR0xZWDNDMG1WZFdndnowaFJtSVBLMG1ud0loQUplZlF1RVY2dlZDSTlSbTdGaE9Tdl9nSTdHMGpSSDJmM2dLWDJUZFJ3b2wifX0",
+  "input": {
+    "expected": null,
+    "keys": [
+      {
+        "credentialId": "7gTFN5-aKL8BAp1cuawdTw_Ad3rx3xM_vGxfi3JXIao",
+        "alg": "ES256",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpBueKhVrbrztpgckN5-a5vUTnk5GGvScvqlptC_YGPjwmBptsiizQztv79lQCimRQHAwo_Hxlw3Q_VtNs9WBOQ"
+      }
+    ],
+    "rpIds": [
+      "araxia.test"
+    ],
+    "origins": [
+      "https://araxia.test"
+    ],
+    "now": "2026-12-25T10:00:30.000Z"
+  }
+}

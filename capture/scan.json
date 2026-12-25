@@ -4,7 +4,7 @@
   "count": 1,
   "devices": [
     {
-      "address": "2B2621E5-CB63-8A8F-3A0B-7EAF138387D0",
+      "address": "00000000-0000-0000-0000-000000000000",
       "name": "Google Fitbit Air",
       "rssi": -30,
       "fitbit_candidate": true,

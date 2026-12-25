@@ -4,7 +4,7 @@ from bridge.wearers import HandoffTracker, guess
 
 
 AMAR = {"label": "Amar", "centroid": 110.0, "sd": 10.0}
-LAKSH = {"label": "Laksh", "centroid": 93.4, "sd": 3.4}
+ALICE = {"label": "Alice", "centroid": 93.4, "sd": 3.4}
 
 
 def use_roster(tmp_path, monkeypatch, people):
@@ -18,17 +18,17 @@ def test_guess_picks_nearest_centroid():
         "active_user": "u_amar",
         "people": {
             "u_amar": {"label": "Amar", "centroid": 110.0, "sd": 10.0},
-            "u_laksh": {"label": "Laksh", "centroid": 93.4, "sd": 3.4},
-            "u_jagrati": {"label": "Jagrati", "centroid": None, "sd": None},
+            "u_alice": {"label": "Alice", "centroid": 93.4, "sd": 3.4},
+            "u_bob": {"label": "Bob", "centroid": None, "sd": None},
         },
     }
     assert guess(115, roster) == "u_amar"
-    assert guess(93, roster) == "u_laksh"
+    assert guess(93, roster) == "u_alice"
     assert guess(70, roster) == ""
 
 
 def test_unknown_does_not_count_as_handoff(tmp_path, monkeypatch):
-    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_laksh": LAKSH})
+    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_alice": ALICE})
     h = HandoffTracker()
     window = [(float(i), 70) for i in range(10)]
     _, g, c1, _ = h.update(window, "READY")
@@ -39,11 +39,11 @@ def test_unknown_does_not_count_as_handoff(tmp_path, monkeypatch):
 
 
 def test_overlap_while_connected_is_not_a_handoff(tmp_path, monkeypatch):
-    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_laksh": LAKSH})
+    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_alice": ALICE})
     h = HandoffTracker()
     window = [(float(i), 93) for i in range(10)]
     a, g, c, m = h.update(window, "READY")
-    assert g == "u_laksh"
+    assert g == "u_alice"
     assert c == 0
     _, _, c2, _ = h.update(window, "READY")
     assert c2 == 0
@@ -52,7 +52,7 @@ def test_overlap_while_connected_is_not_a_handoff(tmp_path, monkeypatch):
 
 
 def test_stale_then_same_wearer_is_not_a_handoff(tmp_path, monkeypatch):
-    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_laksh": LAKSH})
+    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_alice": ALICE})
     h = HandoffTracker()
     worn = [(float(i), 115) for i in range(10)]
     h.update(worn, "READY")
@@ -73,14 +73,14 @@ def test_stale_then_unknown_range_is_a_new_user(tmp_path, monkeypatch):
 
 
 def test_stale_then_other_wearer_is_a_handoff(tmp_path, monkeypatch):
-    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_laksh": LAKSH})
+    use_roster(tmp_path, monkeypatch, {"u_amar": AMAR, "u_alice": ALICE})
     h = HandoffTracker()
     h.update([(float(i), 115) for i in range(10)], "READY")
     h.update([(0.0, 115)], "STALE")
-    laksh = [(float(i), 93) for i in range(10)]
-    _, g1, c1, _ = h.update(laksh, "READY")
-    _, g2, c2, _ = h.update(laksh, "READY")
-    assert g1 == "u_laksh"
+    alice = [(float(i), 93) for i in range(10)]
+    _, g1, c1, _ = h.update(alice, "READY")
+    _, g2, c2, _ = h.update(alice, "READY")
+    assert g1 == "u_alice"
     assert c1 == 1
-    assert g2 == "u_laksh"
+    assert g2 == "u_alice"
     assert c2 == 0

@@ -1,0 +1,39 @@
+{
+  "name": "non-canonical-json-whitespace",
+  "description": "Same content, JSON with extra spaces.",
+  "expect": {
+    "ok": false,
+    "fails": [
+      "format"
+    ]
+  },
+  "receipt": "ewogImFjdGlvbiI6IHsKICAidiI6IDIsCiAgImZvciI6ICJnYXRlX2xvY2FsXzEiLAogICJub25jZSI6ICJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFQkFRRUJBUUVCQVFFIiwKICAiYXNrZWQiOiAiMjAyNi0xMi0yNVQxMDowMDowMFoiLAogICJ1bnRpbCI6ICIyMDI2LTEyLTI1VDEwOjA1OjAwWiIsCiAgImtpbmQiOiAicGF5IiwKICAicGF5ZWUiOiAiTWFwbGUgUG93ZXIiLAogICJhbW91bnQiOiAiNDIuMDAiLAogICJjdXJyZW5jeSI6ICJVU0QiLAogICJtZW1vIjogIkRlY2VtYmVyIGVsZWN0cmljaXR5IgogfSwKICJyZXNwb25zZSI6IHsKICAiY3JlZGVudGlhbElkIjogIjdnVEZONS1hS0w4QkFwMWN1YXdkVHdfQWQzcngzeE1fdkd4ZmkzSlhJYW8iLAogICJhdXRoZW50aWNhdG9yRGF0YSI6ICJ5TEZuNUR5c19kd3NyZ1FXTFBmeGRQMnZRQnc0YlVJaGlGa205NXhROXE0RkFBQUFBUSIsCiAgImNsaWVudERhdGFKU09OIjogImV5SjBlWEJsSWpvaWQyVmlZWFYwYUc0dVoyVjBJaXdpWTJoaGJHeGxibWRsSWpvaVdGVmFTM2hpVVZaRmQyY3pPR0ZyVEVaRlRrZzFaMXBUTmtVemJVcEVTMGhNVkVKNE9GZzVXSGM0VlNJc0ltOXlhV2RwYmlJNkltaDBkSEJ6T2k4dllYSmhlR2xoTG5SbGMzUWlMQ0pqY205emMwOXlhV2RwYmlJNlptRnNjMlY5IiwKICAic2lnbmF0dXJlIjogIk1FUUNJRV9WQ1lTSzBGQk9fYWtvcFExNW1wZDBhZU5fU3I4NlRkUm0xS0ZXeXpWNkFpQk5ZUU9KVThWZjZvNlp6UHQ4aTN2N1RPdnRrS3FQTXIySmM0RGVIWlZaU2ciCiB9Cn0",
+  "input": {
+    "expected": {
+      "v": 2,
+      "for": "gate_local_1",
+      "nonce": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+      "asked": "2026-12-25T10:00:00Z",
+      "until": "2026-12-25T10:05:00Z",
+      "kind": "pay",
+      "payee": "Maple Power",
+      "amount": "42.00",
+      "currency": "USD",
+      "memo": "December electricity"
+    },
+    "keys": [
+      {
+        "credentialId": "7gTFN5-aKL8BAp1cuawdTw_Ad3rx3xM_vGxfi3JXIao",
+        "alg": "ES256",
+        "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEpBueKhVrbrztpgckN5-a5vUTnk5GGvScvqlptC_YGPjwmBptsiizQztv79lQCimRQHAwo_Hxlw3Q_VtNs9WBOQ"
+      }
+    ],
+    "rpIds": [
+      "araxia.test"
+    ],
+    "origins": [
+      "https://araxia.test"
+    ],
+    "now": "2026-12-25T10:00:30.000Z"
+  }
+}
