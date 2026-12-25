@@ -86,12 +86,14 @@ body { margin: 0; font-family: var(--sans); font-size: 17px; line-height: 1.35; 
 }
 .box > .label { display: block; font-size: 0.75rem; color: var(--print); font-weight: 500; }
 .box .value { display: block; font-family: var(--typed); font-size: 1.05rem; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.box .line { display: block; }
 .box .line + .line { margin-top: 0.15rem; }
 .box.loud .value { font-size: 1.55rem; font-weight: 700; line-height: 1.2; }
 .box.quiet { border-style: dotted; }
 .box.quiet .value { font-size: 0.8rem; }
-.box .line.item { border-top: 1px dotted var(--line); padding-top: 0.15rem; }
-.box .line.item:first-child { border-top: 0; padding-top: 0; }
+/* Each item of a list sits in its own outline, so where one ends and the next begins can be seen, spaces included. */
+.box .line.item { border: 1px solid var(--line); border-radius: 2px; padding: 0.1rem 0.4rem; margin-top: 0.25rem; }
+.box .line.item.blank::before { content: "(empty)"; color: var(--print); font-style: italic; font-family: var(--sans); font-size: 0.85rem; }
 
 /* Entries on the lower copies look struck through carbon. */
 .carbon .value, .carbon.value { color: var(--carbon); text-shadow: 0 0 0.6px var(--carbon); opacity: 0.85; filter: blur(0.25px); }

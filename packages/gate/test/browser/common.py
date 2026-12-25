@@ -1,0 +1,75 @@
+"""Shared helpers for the browser tests: scratch home, the araxia command, Chrome with a virtual authenticator."""
+import atexit
+import os
+import queue
+import re
+import subprocess
+import tempfile
+import threading
+from pathlib import Path
+
+GATE = Path(__file__).resolve().parents[2]
+BUNDLE = GATE / "dist" / "araxia.mjs"
+SCRATCH = Path(os.environ.get("ARAXIA_SCRATCH", tempfile.gettempdir()))
+
+
+def scratch_env(name):
+    home = Path(tempfile.mkdtemp(prefix=f"araxia-{name}-", dir=SCRATCH))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("ARAXIA_", "CLAUDE"))}
+    env.update(HOME=str(home), ARAXIA_HOME=str(home / ".araxia"), ARAXIA_OPEN="never", ARAXIA_ALLOW_NO_TTY="1")
+    return home, env
+
+
+class Araxia:
+    """One araxia process. Its stderr lines can be waited on."""
+
+    def __init__(self, args, env, cwd=None, stdin=None):
+        self.proc = subprocess.Popen(["node", str(BUNDLE), *args], env=env, cwd=cwd, stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
+                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        if stdin is not None:
+            self.proc.stdin.write(stdin)
+            self.proc.stdin.close()
+            self.proc.stdin = None
+        atexit.register(self.stop)
+        self.lines = queue.Queue()
+        self.log = []
+        threading.Thread(target=self._pump, daemon=True).start()
+
+    def _pump(self):
+        for line in self.proc.stderr:
+            self.log.append(line)
+            self.lines.put(line)
+
+    def stop(self):
+        if self.proc.poll() is None:
+            self.proc.terminate()
+
+    def link(self, timeout=20):
+        """The approval link the gate printed."""
+        while True:
+            line = self.lines.get(timeout=timeout)
+            m = re.search(r"(http://localhost:\d+/(?:approve|pair)#\S+)", line)
+            if m:
+                return m.group(1)
+
+    def finish(self, timeout=30):
+        out = self.proc.communicate(timeout=timeout)[0]
+        return self.proc.returncode, out, "".join(self.log)
+
+
+def virtual_authenticator(context, page):
+    cdp = context.new_cdp_session(page)
+    cdp.send("WebAuthn.enable")
+    cdp.send("WebAuthn.addVirtualAuthenticator", {"options": {
+        "protocol": "ctap2", "transport": "internal", "hasResidentKey": False, "hasUserVerification": True,
+        "isUserVerified": True, "automaticPresenceSimulation": True}})
+    return cdp
+
+
+def start_box(port):
+    """The in-memory mailbox and page server, as a child process we stop at exit."""
+    tsx = GATE.parents[1] / "node_modules" / ".bin" / "tsx"
+    proc = subprocess.Popen([str(tsx), str(GATE / "test" / "browser" / "box-server.ts"), str(port)], stdout=subprocess.PIPE, text=True)
+    atexit.register(lambda: proc.poll() is None and proc.terminate())
+    assert proc.stdout.readline().strip() == "ready"
+    return proc

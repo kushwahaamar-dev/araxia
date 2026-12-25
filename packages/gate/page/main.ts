@@ -1,0 +1,193 @@
+import {
+  actionProblems,
+  challengeFor,
+  creationOptions,
+  describe,
+  fromB64u,
+  parseTime,
+  readRegistration,
+  requestOptions,
+  toB64u,
+  type Action,
+  type JsonObject,
+  type Row,
+} from "@araxia/core";
+import { touchMark } from "./mark.js";
+import { Gone, localTransport, mailboxTransport, type ToPage, type Transport } from "./transport.js";
+
+type Child = Node | string;
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  node.append(...kids);
+  return node;
+}
+
+const app = document.getElementById("app")!;
+const show = (...kids: Node[]): void => app.replaceChildren(...kids);
+
+function status(title: string, detail: string): void {
+  show(el("div", { class: "status", role: "status" }, el("strong", {}, title), detail));
+}
+
+/** Text with [U+XXXX] markers drawn so they cannot be mistaken for ordinary text. */
+function plain(text: string): Node[] {
+  return text.split(/(\[U\+[0-9A-F]{4,6}\])/).map((part) => (/^\[U\+/.test(part) ? el("span", { class: "hidden-char" }, part) : document.createTextNode(part)));
+}
+
+function boxFor(row: Row, action: Action, carbon: boolean): HTMLElement {
+  // A list shows each entry in its own outline. An empty list shows the field's "None" as plain text, so it cannot pass for an entry.
+  const raw = (action as unknown as Record<string, unknown>)[row.key];
+  const items = Array.isArray(raw) && raw.length > 0;
+  const box = el("div", { class: `box ${row.loud === "plain" ? "" : row.loud}`.trim() });
+  box.append(el("span", { class: "label" }, row.label));
+  const value = el("span", { class: carbon ? "value carbon" : "value" });
+  row.lines.forEach((line) => {
+    const item = el("span", { class: items ? (line === "" ? "line item blank" : "line item") : "line" });
+    item.append(...plain(line));
+    value.append(item);
+  });
+  box.append(value);
+  return box;
+}
+
+function sheet(title: string, rows: Row[], action: Action, cls: string, carbon: boolean): HTMLElement {
+  const s = el("section", { class: `sheet ${cls}`.trim() }, el("p", { class: "sheet-title" }, title));
+  for (const r of rows) s.append(boxFor(r, action, carbon));
+  return s;
+}
+
+function stamp(signature: Uint8Array): void {
+  for (const holder of document.querySelectorAll(".stamp")) holder.replaceChildren(touchMark(signature));
+}
+
+const nowMs = (): number => Date.now();
+
+async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise<void> {
+  const problems = actionProblems(msg.action);
+  const stored = localStorage.getItem(`araxia.executor.${t.id}`);
+  const action = msg.action as Action;
+  if (problems.length === 0) {
+    if (t.kind === "phone" && stored !== null && stored !== action.for) problems.push({ field: "for", sentence: "This request is for a different machine than the one this phone was paired with." });
+    const until = parseTime(action.until);
+    if (until !== null && nowMs() > until) problems.push({ field: "until", sentence: "This request has already expired." });
+  }
+  const rows = problems.length === 0 ? describe(action) : [];
+  const top = sheet(rows[0]?.lines[0] ?? "This cannot be shown", rows.slice(1), action, "", false);
+  const copies = el("div", {});
+  if (rows.length > 0) {
+    const loudRows = rows.filter((r) => r.loud === "loud");
+    copies.append(sheet("Copy for the machine", loudRows, action, "sheet-canary", true), sheet("Your copy", loudRows, action, "sheet-pink", true));
+  }
+  const stack = el("div", { class: "stack" }, top, copies);
+  const lift = el("button", { class: "lift-hint", type: "button" }, "Lift the top sheet to see the copies");
+  lift.addEventListener("click", () => stack.classList.toggle("lift"));
+  const stampHolder = el("div", { class: "stamp" });
+  top.append(stampHolder);
+  copies.querySelectorAll(".sheet").forEach((s) => s.append(el("div", { class: "stamp" })));
+  for (const p of problems) top.insertBefore(el("p", { class: "problem", role: "alert" }, p.sentence), top.children[1] ?? null);
+  if (rows.length > 0) stack.append(lift);
+
+  const why = el("input", { class: "field", type: "text", maxlength: "200", autocomplete: "off", id: "why" });
+  const whyBox = el("div", { class: "why" }, el("label", { for: "why" }, "If you say no, tell the agent why (optional)"), why);
+  stack.append(whyBox);
+
+  const yes = el("button", { class: "btn yes", type: "button" }, "Approve with fingerprint");
+  const no = el("button", { class: "btn no", type: "button" }, "No");
+  yes.disabled = problems.length > 0;
+  show(stack, el("div", { class: "bar" }, no, yes));
+
+  const answer = await new Promise<{ ok: true; sig: Uint8Array } | { ok: false }>((resolve) => {
+    no.addEventListener("click", () => {
+      yes.disabled = no.disabled = true;
+      void t.send({ type: "refuse", note: why.value }).then(() => resolve({ ok: false }));
+    });
+    yes.addEventListener("click", () => {
+      yes.disabled = true;
+      void (async () => {
+        try {
+          const challenge = await challengeFor(action as unknown as JsonObject);
+          const got = (await navigator.credentials.get({ publicKey: requestOptions(location.hostname, challenge, msg.credentialId) })) as PublicKeyCredential;
+          const r = got.response as AuthenticatorAssertionResponse;
+          const response = {
+            credentialId: toB64u(new Uint8Array(got.rawId)),
+            authenticatorData: toB64u(new Uint8Array(r.authenticatorData)),
+            clientDataJSON: toB64u(new Uint8Array(r.clientDataJSON)),
+            signature: toB64u(new Uint8Array(r.signature)),
+          };
+          no.disabled = true;
+          await t.send({ type: "answer", response });
+          resolve({ ok: true, sig: fromB64u(response.signature) });
+        } catch (e) {
+          yes.disabled = false;
+          const note = el("p", { class: "problem", role: "alert" }, `The fingerprint step did not finish: ${e instanceof Error ? e.message : "unknown error"}. You can try again.`);
+          stack.insertBefore(note, whyBox);
+        }
+      })();
+    });
+  });
+  if (answer.ok) stamp(answer.sig);
+  show(...(answer.ok ? [el("div", { class: "status", role: "status" }, el("strong", {}, "Approved"), `Your fingerprint signed exactly what was shown.${t.kind === "phone" ? " Keep this page open: the next request shows up here." : ""}`), stack] : [el("div", { class: "status", role: "status" }, el("strong", {}, "Refused"), `Nothing was run.${t.kind === "phone" ? " Keep this page open for the next request." : ""}`)]));
+  for (const bar of document.querySelectorAll(".bar, .why, .lift-hint")) bar.remove();
+}
+
+async function enroll(t: Transport, msg: Extract<ToPage, { type: "enroll" }>): Promise<void> {
+  const button = el("button", { class: "btn yes", type: "button" }, "Create the key on this device");
+  const stack = el(
+    "div",
+    { class: "stack" },
+    el(
+      "section",
+      { class: "sheet" },
+      el("p", { class: "sheet-title" }, "Pair this device"),
+      el("div", { class: "box loud" }, el("span", { class: "label" }, "Site"), el("span", { class: "value" }, location.host)),
+      el("p", { class: "note" }, "This makes a passkey on this device. After that, your fingerprint or face approves the requests your computer shows here. The passkey never leaves this device."),
+      el("div", { class: "box quiet" }, el("span", { class: "label" }, "Computer"), el("span", { class: "value" }, msg.executor)),
+    ),
+  );
+  show(stack, el("div", { class: "bar" }, button));
+  await new Promise<void>((resolve) => {
+    button.addEventListener("click", () => {
+      button.disabled = true;
+      void (async () => {
+        try {
+          const cred = (await navigator.credentials.create({
+            publicKey: creationOptions({ rpId: location.hostname, rpName: "Araxia", challenge: fromB64u(msg.challenge), userId: fromB64u(msg.userId), userName: msg.userName }),
+          })) as PublicKeyCredential;
+          await t.send({ type: "enrolled", registration: readRegistration(cred) });
+          localStorage.setItem(`araxia.executor.${t.id}`, msg.executor);
+          resolve();
+        } catch (e) {
+          button.disabled = false;
+          stack.append(el("p", { class: "problem", role: "alert" }, `The key was not made: ${e instanceof Error ? e.message : "unknown error"}. You can try again.`));
+        }
+      })();
+    });
+  });
+  status("Paired", t.kind === "phone" ? "Go back to your computer. It will show the next request here." : "You can close this page.");
+}
+
+async function main(): Promise<void> {
+  if (!window.isSecureContext || typeof PublicKeyCredential === "undefined") {
+    return status("This browser cannot make or use passkeys", "Open this link in a current browser on a phone or laptop, over https or on localhost.");
+  }
+  const hash = location.hash.slice(1);
+  let t: Transport;
+  if (hash.startsWith("local.")) t = localTransport(hash.slice(6));
+  else if (/^[A-Za-z0-9_-]{43}(\.\d+)?$/.test(hash)) {
+    const [secret, n] = hash.split(".");
+    t = await mailboxTransport(secret!, Number(n ?? 0));
+  } else return status("This link is incomplete", "Open the link or scan the code your computer printed. The part after the # carries the key and cannot be typed by hand.");
+  status("Waiting for your computer", "Nothing to approve yet.");
+  for (;;) {
+    const msg = await t.next();
+    if (msg.type === "ask") await ask(t, msg);
+    else await enroll(t, msg);
+    if (t.kind === "local") return;
+  }
+}
+
+main().catch((e: unknown) => {
+  status(e instanceof Gone ? "Nothing to approve" : "Something went wrong", e instanceof Error ? e.message : "Unknown error");
+});

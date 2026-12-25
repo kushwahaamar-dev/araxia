@@ -1,0 +1,20 @@
+{
+  "name": "@araxia/gate",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "bin": { "araxia": "./bin/araxia.mjs" },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm run build && vitest run",
+    "build": "tsx scripts/build.ts",
+    "test:browser": "python3 test/browser/run.py"
+  },
+  "dependencies": {
+    "@araxia/core": "*",
+    "@araxia/form": "*"
+  },
+  "devDependencies": {
+    "qrcode-generator": "^2.0.4"
+  }
+}
