@@ -5,7 +5,7 @@ import Link from "next/link";
 import { api, DEMO_USER, errorText, isApiError } from "@/app/lib-client/api";
 import { createAction, runApproval } from "@/app/lib-client/flows";
 import { dollars, formatSol, prefix, secondsUntil } from "@/app/lib-client/format";
-import { looksLikeSolanaSig } from "@/app/lib-client/solscan";
+import { looksLikeSolanaAddress, looksLikeSolanaSig, solscanTx } from "@/app/lib-client/solscan";
 import { useNow } from "@/app/lib-client/useNow";
 import type { Assertion, CreatedAction, Decision, ExecuteDenied, ExecuteOk, Passkey, StatusResponse } from "@/app/lib-client/types";
 import { commitmentOf } from "@/app/lib-client/types";
@@ -41,7 +41,7 @@ function recipientLabel(dst: string, payees: Array<{ id: string; label: string; 
   if (hit) return hit.nickname ?? hit.label;
   if (dst === "demo_rent" || dst === "RENT") return "RENT";
   if (dst === "demo_savings" || dst === "SAVINGS") return "Savings";
-  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(dst)) return prefix(dst, 8);
+  if (looksLikeSolanaAddress(dst)) return prefix(dst, 8);
   return dst.length > 12 ? `${dst.slice(0, 8)}…` : dst;
 }
 
@@ -582,6 +582,11 @@ export function BankingDemo() {
                       : "We couldn't complete that transfer"}
                 </h2>
                 <p className="muted">{receiptMessage}</p>
+                {error && (
+                  <p className="inline-error" role="alert">
+                    {error}
+                  </p>
+                )}
                 <dl className="receipt-details">
                   <div>
                     <dt>Amount</dt>
@@ -634,7 +639,7 @@ export function BankingDemo() {
                 )}
                 <div className="form-actions">
                   {onChain && txRef && (
-                    <a className="bank-button button-link" href={`https://solscan.io/tx/${encodeURIComponent(txRef)}?cluster=devnet`} rel="noreferrer" target="_blank">
+                    <a className="bank-button button-link" href={solscanTx(txRef)} rel="noreferrer" target="_blank">
                       Open on Solscan
                     </a>
                   )}

@@ -166,7 +166,7 @@ function getPool(): Pool | null {
     pool = new Pool({
       connectionString: connectionString(url),
       max: 8,
-      ssl: { rejectUnauthorized: false },
+      ssl: true,
       connectionTimeoutMillis: 8_000,
     });
   }

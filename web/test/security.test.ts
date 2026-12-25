@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   bodyTooLarge,
+  clientKey,
   limitForPath,
   originAllowed,
   rateLimit,
@@ -38,6 +39,20 @@ describe("security guards", () => {
     expect(limitForPath("/api/propose", "POST")).toBe(8);
     for (let i = 0; i < 8; i++) expect(rateLimit("p", 8)).toBe(true);
     expect(rateLimit("p", 8)).toBe(false);
+  });
+
+  it("ignores X-Forwarded-For unless a trusted proxy is declared", () => {
+    const req = new Request("http://localhost:3000/api/propose", { headers: { "x-forwarded-for": "1.2.3.4, 5.6.7.8" } });
+    const saved = process.env.ARAXIA_TRUST_PROXY;
+    try {
+      delete process.env.ARAXIA_TRUST_PROXY;
+      expect(clientKey(req)).toBe("local");
+      process.env.ARAXIA_TRUST_PROXY = "1";
+      expect(clientKey(req)).toBe("5.6.7.8");
+    } finally {
+      if (saved === undefined) delete process.env.ARAXIA_TRUST_PROXY;
+      else process.env.ARAXIA_TRUST_PROXY = saved;
+    }
   });
 
   it("strips control characters and redacts secret-looking keys", () => {

@@ -204,19 +204,26 @@ function metric(key: string, label: string, value: string | null, emptyNote: str
   return { key, label, available: value !== null, value, note: value ? "last Google Health sync" : emptyNote };
 }
 
+let envTokensExpireAt: number | null = null;
+
 function loadTokens(): Tokens | null {
   const envAccess = envFirst("GOOGLE_HEALTH_ACCESS_TOKEN", "FITBIT_ACCESS_TOKEN");
   const envRefresh = envFirst("GOOGLE_HEALTH_REFRESH_TOKEN", "FITBIT_REFRESH_TOKEN");
-  if (envAccess && envRefresh) {
-    return { access_token: envAccess, refresh_token: envRefresh, expires_at: Date.now() + 50 * 60_000 };
-  }
+  let saved: Tokens | null = null;
   try {
     const parsed = JSON.parse(readFileSync(tokenPath(), "utf8")) as Tokens;
-    if (typeof parsed.access_token === "string" && typeof parsed.refresh_token === "string") return parsed;
+    if (typeof parsed.access_token === "string" && typeof parsed.refresh_token === "string") saved = parsed;
   } catch {
     /* no file yet */
   }
-  return null;
+  if (envAccess && envRefresh) {
+    // The env access token's real expiry is unknown; assume an hour from first use, then
+    // prefer whatever a refresh saved to the token file.
+    envTokensExpireAt ??= Date.now() + 50 * 60_000;
+    if (saved && saved.expires_at > envTokensExpireAt) return saved;
+    return { access_token: envAccess, refresh_token: envRefresh, expires_at: envTokensExpireAt };
+  }
+  return saved;
 }
 
 function saveTokens(tokens: Tokens): void {
@@ -237,8 +244,8 @@ async function exchange(body: URLSearchParams, fetchImpl: FetchImpl, previousRef
     body,
     signal: AbortSignal.timeout(12_000),
   });
-  const json = (await res.json()) as Record<string, unknown>;
   if (!res.ok) throw new Error(`Google Health token HTTP ${res.status}`);
+  const json = (await res.json()) as Record<string, unknown>;
   const access = str(json.access_token);
   const refresh = str(json.refresh_token) ?? previousRefresh ?? null;
   const expires = num(json.expires_in) ?? 3600;

@@ -34,6 +34,9 @@ devnet (`SOLANA_KEYPAIR`, `SOLANA_PAYEE`), TigerData, Google Health.
 If you export `ARAXIA_*` variables in your shell they shadow `.env.local`;
 unset them before `npm run dev` if payees stop resolving.
 
+Rate limiting keys on one shared bucket unless `ARAXIA_TRUST_PROXY=1`, which
+makes it use the last `X-Forwarded-For` entry; set it only behind a proxy you run.
+
 ## Nessie note
 
 The current sandbox `TransferCreate` schema is

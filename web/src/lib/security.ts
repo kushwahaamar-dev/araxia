@@ -6,6 +6,7 @@ export const ALLOWED_ORIGINS = (process.env.ARAXIA_ORIGIN ?? "http://localhost:3
   .map((s) => s.trim())
   .filter(Boolean);
 
+const MAX_TRACKED_KEYS = 10_000;
 const windows = new Map<string, { resetAt: number; n: number }>();
 
 export const SECURITY_HEADERS: Record<string, string> = {
@@ -44,14 +45,19 @@ export function bodyTooLarge(req: Request): boolean {
 }
 
 export function clientKey(req: Request): string {
+  // Forwarding headers are client-controlled unless a proxy we run overwrites them.
+  if (process.env.ARAXIA_TRUST_PROXY !== "1") return "local";
   const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]!.trim();
+  if (forwarded) return forwarded.split(",").at(-1)!.trim();
   return req.headers.get("x-real-ip") ?? "local";
 }
 
 export function rateLimit(key: string, limit: number, windowMs = 60_000, now = Date.now()): boolean {
   const cur = windows.get(key);
   if (!cur || now >= cur.resetAt) {
+    if (windows.size >= MAX_TRACKED_KEYS) {
+      for (const [k, w] of windows) if (now >= w.resetAt) windows.delete(k);
+    }
     windows.set(key, { resetAt: now + windowMs, n: 1 });
     return true;
   }
