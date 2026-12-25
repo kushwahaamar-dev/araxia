@@ -17,6 +17,7 @@ import {
   readLog,
   requireConfig,
   saveConfig,
+  saveRefusals,
   saveSecret,
   stateDir,
   StateError,
@@ -36,6 +37,7 @@ const USAGE = `araxia: your agent asks, your fingerprint answers.
   araxia request <METHOD> <url> [--header 'Name: value']... [--data text|@file]
   araxia secret set|list|rm <NAME>          secrets the gate adds to requests (set reads stdin)
   araxia hook                               for Claude Code's PreToolUse (reads JSON on stdin)
+  araxia resume                             let the agent ask again after two refusals
   araxia log                                what was asked, answered and run
   araxia verify <receipt|nonce|file>        check a receipt against the pinned keys
   araxia guard list|add|rm <rule>           commands that need approval
@@ -312,6 +314,10 @@ async function main(): Promise<void> {
       case "guard": return await guard(args);
       case "forget": return await forget(args);
       case "verify": return await verifyCommand(args);
+      case "resume":
+        requireTty("Resuming");
+        saveRefusals({ count: 0, pausedUntil: 0 });
+        return say("Asking is allowed again.");
       case "log": return showLog();
       case "hash": return void process.stdout.write(`${pageHash()}\n`);
       case "status": {

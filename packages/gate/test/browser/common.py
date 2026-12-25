@@ -2,7 +2,9 @@
 import atexit
 import os
 import queue
+import random
 import re
+import socket
 import subprocess
 import tempfile
 import threading
@@ -33,7 +35,8 @@ class Araxia:
         atexit.register(self.stop)
         self.lines = queue.Queue()
         self.log = []
-        threading.Thread(target=self._pump, daemon=True).start()
+        self.pump = threading.Thread(target=self._pump, daemon=True)
+        self.pump.start()
 
     def _pump(self):
         for line in self.proc.stderr:
@@ -44,6 +47,17 @@ class Araxia:
         if self.proc.poll() is None:
             self.proc.terminate()
 
+    def poll_link(self):
+        """The link if the gate has printed one by now, without waiting."""
+        while True:
+            try:
+                line = self.lines.get_nowait()
+            except queue.Empty:
+                return None
+            m = re.search(r"(http://localhost:\d+/(?:approve|pair)#\S+)", line)
+            if m:
+                return m.group(1)
+
     def link(self, timeout=20):
         """The approval link the gate printed."""
         while True:
@@ -53,7 +67,9 @@ class Araxia:
                 return m.group(1)
 
     def finish(self, timeout=30):
-        out = self.proc.communicate(timeout=timeout)[0]
+        out = self.proc.stdout.read()
+        self.proc.wait(timeout=timeout)
+        self.pump.join(5)
         return self.proc.returncode, out, "".join(self.log)
 
 
@@ -73,3 +89,15 @@ def start_box(port):
     atexit.register(lambda: proc.poll() is None and proc.terminate())
     assert proc.stdout.readline().strip() == "ready"
     return proc
+
+
+def free_port():
+    """A port in 42030 to 42039 that nobody is listening on. Other sessions share this machine, so fixed ports collide."""
+    for port in random.sample(range(42030, 42040), 10):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    raise RuntimeError("no free port between 42030 and 42039")

@@ -1,8 +1,10 @@
+import type { AddressInfo } from "node:net";
 import { createServer, type Server } from "node:http";
 import { MAX_MESSAGE } from "./box.js";
 import { pageBytes } from "./page.js";
 
 export interface MemoryBox {
+  /** Where it listens, as http://localhost:PORT. */
   url: string;
   close(): Promise<void>;
   /** For tests: what the server holds, to show it only sees sealed bytes. */
@@ -29,7 +31,7 @@ export async function startMemoryBox(port: number): Promise<MemoryBox> {
   };
 
   const server: Server = createServer((req, res) => {
-    const url = new URL(req.url ?? "/", `http://localhost:${port}`);
+    const url = new URL(req.url ?? "/", `http://localhost`);
     if (req.method === "GET" && (url.pathname === "/approve" || url.pathname === "/pair")) {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
       return void res.end(pageBytes());
@@ -74,7 +76,7 @@ export async function startMemoryBox(port: number): Promise<MemoryBox> {
   });
   await new Promise<void>((resolve) => server.listen(port, "127.0.0.1", resolve));
   return {
-    url: `http://localhost:${port}`,
+    url: `http://localhost:${(server.address() as AddressInfo).port}`,
     held: () => [...store].map(([k, v]) => [k, v.body] as const),
     advance: (ms) => void (skew += ms),
     close: () =>

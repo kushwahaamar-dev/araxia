@@ -6,9 +6,9 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
-from common import Araxia, scratch_env, virtual_authenticator
+from common import Araxia, scratch_env, virtual_authenticator, free_port
 
-PORT = 42040
+PORT = free_port()
 results = []
 
 

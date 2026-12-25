@@ -3,13 +3,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { startLocal, type LocalSession } from "../src/local.js";
 import { pageBytes } from "../src/page.js";
 
-const PORT = 42035;
+let PORT = 0;
 const TOKEN = "t".repeat(32);
-const origin = `http://localhost:${PORT}`;
 let session: LocalSession | undefined;
 
 async function start() {
-  session = await startLocal({ port: PORT, token: TOKEN, message: { type: "ask" }, timeoutMs: 30_000 });
+  session = await startLocal({ port: 0, token: TOKEN, message: { type: "ask" }, timeoutMs: 30_000 });
+  PORT = session.port;
 }
 afterEach(() => session?.close());
 
@@ -65,6 +65,7 @@ describe("the localhost page server", () => {
   it("takes an answer only from the page's own origin, as JSON, once", async () => {
     await start();
     const body = JSON.stringify({ type: "refuse", note: "" });
+    const origin = `http://localhost:${PORT}`;
     const base = { "x-araxia-token": TOKEN, "content-type": "application/json" };
     expect((await call("/local/reply", { method: "POST", body, headers: base })).status).toBe(403);
     expect((await call("/local/reply", { method: "POST", body, headers: { ...base, origin: "https://evil.example" } })).status).toBe(403);
@@ -84,7 +85,7 @@ describe("the localhost page server", () => {
   });
 
   it("gives up with null when nobody answers", async () => {
-    const s = await startLocal({ port: PORT + 1, token: TOKEN, message: {}, timeoutMs: 100 });
+    const s = await startLocal({ port: 0, token: TOKEN, message: {}, timeoutMs: 100 });
     expect(await s.reply).toBeNull();
     s.close();
   });

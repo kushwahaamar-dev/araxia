@@ -10,7 +10,7 @@ import { rig, type Rig } from "./helpers.js";
 let box: MemoryBox | undefined;
 afterEach(() => box?.close());
 
-const PORT = 42038;
+const PORT = 0;
 
 interface Phone {
   decide(action: PayAction): Promise<"sign" | "tamper" | "garbage" | "refuse">;

@@ -8,6 +8,7 @@ import {
   readRegistration,
   requestOptions,
   toB64u,
+  visible,
   type Action,
   type JsonObject,
   type Row,
@@ -74,6 +75,7 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
     if (until !== null && nowMs() > until) problems.push({ field: "until", sentence: "This request has already expired." });
   }
   const rows = problems.length === 0 ? describe(action) : [];
+  const raw = typeof msg.action === "object" && msg.action !== null ? Object.entries(msg.action as Record<string, unknown>) : [];
   const top = sheet(rows[0]?.lines[0] ?? "This cannot be shown", rows.slice(1), action, "", false);
   const copies = el("div", {});
   if (rows.length > 0) {
@@ -88,6 +90,11 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
   copies.querySelectorAll(".sheet").forEach((s) => s.append(el("div", { class: "stamp" })));
   for (const p of problems) top.insertBefore(el("p", { class: "problem", role: "alert" }, p.sentence), top.children[1] ?? null);
   if (rows.length > 0) stack.append(lift);
+  // Even when the button is withheld, the person sees what was sent, with every hidden character written out.
+  for (const [key, value] of problems.length > 0 ? raw : []) {
+    const lines = (Array.isArray(value) ? value : [value]).map((v) => visible(typeof v === "string" ? v : JSON.stringify(v), true));
+    top.append(boxFor({ key, label: visible(key), loud: "plain", lines }, action, false));
+  }
 
   const why = el("input", { class: "field", type: "text", maxlength: "200", autocomplete: "off", id: "why" });
   const whyBox = el("div", { class: "why" }, el("label", { for: "why" }, "If you say no, tell the agent why (optional)"), why);
