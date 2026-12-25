@@ -21,9 +21,8 @@ from pathlib import Path
 from bleak import BleakClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from bridge.hrs import DecodeError, decode
+from bridge.hrs import HR_MEASUREMENT, DecodeError, decode
 
-HR_MEASUREMENT = "00002a37-0000-1000-8000-00805f9b34fb"
 BODY_SENSOR_LOCATION = "00002a38-0000-1000-8000-00805f9b34fb"
 BATTERY_LEVEL = "00002a19-0000-1000-8000-00805f9b34fb"
 

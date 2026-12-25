@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -73,8 +74,9 @@ class BridgeSigner:
             return cls(bytes.fromhex(path.read_text().strip()))
         seed = SigningKey.generate().encode()
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(bytes(seed).hex() + "\n")
-        path.chmod(0o600)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as fh:
+            fh.write(bytes(seed).hex() + "\n")
         return cls(bytes(seed))
 
     @property

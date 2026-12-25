@@ -26,13 +26,11 @@ from pathlib import Path
 from bleak import BleakClient, BleakScanner
 
 from bridge.envelope import ENVELOPE_VERSION, BridgeSigner, EvidencePayload
-from bridge.hrs import DecodeError, decode
+from bridge.hrs import HR_MEASUREMENT, HR_SERVICE, DecodeError, decode
 from bridge.identity import WINDOW_S, DriftEvaluator, WearerModel
-from bridge.presence import PresenceTracker
+from bridge.presence import PresenceTracker, Thresholds
 from bridge.wearers import HandoffTracker
 
-HR_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb"
-HR_MEASUREMENT = "00002a37-0000-1000-8000-00805f9b34fb"
 STATE_DIR = Path.home() / ".araxia"
 
 
@@ -155,7 +153,7 @@ async def run(args: argparse.Namespace) -> int:
                     return
                 continue
             tracker.observe(sample.bpm, sample.t)
-            if 30 <= sample.bpm <= 220:
+            if Thresholds.bpm_min <= sample.bpm <= Thresholds.bpm_max:
                 window.append((sample.t, sample.bpm))
             if bpm_fh is not None:
                 bpm_fh.write(json.dumps({"t": round(sample.t, 3), "bpm": sample.bpm}) + "\n")
@@ -164,6 +162,8 @@ async def run(args: argparse.Namespace) -> int:
     consumer = asyncio.create_task(consume())
     try:
         while not stream_done:
+            if consumer.done():
+                consumer.result()
             now = time.monotonic()
             if now - window_start >= WINDOW_S:
                 drift.evaluate(window)
@@ -235,13 +235,17 @@ async def enroll(args: argparse.Namespace) -> int:
             if time.monotonic() >= t_end:
                 break
             if sample is None:
+                tracker.disconnected()
                 continue
             tracker.observe(sample.bpm, sample.t)
-            if tracker.presence(sample.t).value == "READY" and 30 <= sample.bpm <= 220:
+            if (
+                tracker.presence(sample.t).value == "READY"
+                and Thresholds.bpm_min <= sample.bpm <= Thresholds.bpm_max
+            ):
                 series.append((sample.t, sample.bpm))
-            if len(series) % 30 == 0 and series:
-                left = t_end - time.monotonic()
-                print(f"bridge: {len(series)} accepted packets, {left:.0f}s left", flush=True)
+                if len(series) % 30 == 0:
+                    left = t_end - time.monotonic()
+                    print(f"bridge: {len(series)} accepted packets, {left:.0f}s left", flush=True)
     try:
         model = WearerModel.enroll(args.user, series)
     except ValueError as exc:

@@ -90,3 +90,10 @@ def test_vectors_match_python_implementation():
         assert hashlib.sha256(env.payload.encode()).hexdigest() == vec["payload_sha256"]
         assert env.sig == vec["sig_b64"]
         assert len(base64.b64decode(env.sig)) == 64
+
+
+def test_new_signing_key_file_is_private(tmp_path):
+    path = tmp_path / "sub" / "bridge.key"
+    signer = BridgeSigner.load_or_create(path)
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert BridgeSigner.load_or_create(path).kid == signer.kid

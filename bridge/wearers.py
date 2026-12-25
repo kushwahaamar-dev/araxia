@@ -13,6 +13,8 @@ import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
+from bridge.presence import Thresholds
+
 ROSTER_PATH = Path.home() / ".araxia" / "wearers.json"
 Z_UNKNOWN = 2.0
 
@@ -82,7 +84,7 @@ class HandoffTracker:
     def update(self, window: list[tuple[float, int]], presence: str) -> tuple[str, str, int, int]:
         roster = load_roster()
         active = str(roster.get("active_user") or "u_amar")
-        bpms = [b for _, b in window if 30 <= b <= 220]
+        bpms = [b for _, b in window if Thresholds.bpm_min <= b <= Thresholds.bpm_max]
         median = int(round(statistics.median(bpms))) if bpms else 0
         if presence in ("STALE", "DISCONNECTED"):
             self._broken = True

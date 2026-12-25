@@ -34,6 +34,22 @@ def test_enrollment_requires_five_minutes():
         WearerModel.enroll("u_test", load("hr_worn_4.jsonl"))
 
 
+def test_enrollment_without_plateau_features_is_a_value_error(monkeypatch):
+    import dataclasses
+
+    import bridge.identity as identity
+
+    real = identity.features
+
+    def no_plateaus(window):
+        f = real(window)
+        return None if f is None else dataclasses.replace(f, log_plateau_mean=math.nan)
+
+    monkeypatch.setattr(identity, "features", no_plateaus)
+    with pytest.raises(ValueError):
+        WearerModel.enroll("u_test", tiled_worn())
+
+
 def test_enrollment_summary_matches_measured_device_behaviour(model):
     s = model.summary()
     assert 100 <= s["level_mean"] <= 120

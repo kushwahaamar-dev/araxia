@@ -48,6 +48,8 @@ class Gaussian:
     @classmethod
     def fit(cls, xs: list[float]) -> Gaussian:
         n = len(xs)
+        if n == 0:
+            raise ValueError("enrollment produced no usable features")
         mean = sum(xs) / n
         m2 = sum((x - mean) ** 2 for x in xs)
         return cls(n=float(n), mean=mean, m2=m2)
