@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as mailbox from "./entries/mailbox.js";
+import * as box from "./entries/box.js";
 import * as tillOrder from "./entries/till/order.js";
 import * as tillPay from "./entries/till/pay.js";
 import * as tillPin from "./entries/till/pin.js";
@@ -11,7 +11,6 @@ import * as tillStart from "./entries/till/start.js";
 
 type Handlers = Partial<Record<string, (r: Request) => Promise<Response>>>;
 const routes: Record<string, Handlers> = {
-  "/api/mailbox": { ...mailbox },
   "/api/till/start": { ...tillStart },
   "/api/till/pin": { ...tillPin },
   "/api/till/order": { ...tillOrder },
@@ -44,9 +43,9 @@ async function body(req: IncomingMessage): Promise<Buffer | undefined> {
 async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
   const headers: Record<string, string> = {};
-  for (const rule of config.headers) if (rule.source === "/(.*)") for (const h of rule.headers) headers[h.key] = h.value;
+  for (const rule of config.headers) if (new RegExp(`^${rule.source}$`).test(url.pathname)) for (const h of rule.headers) headers[h.key] = h.value;
 
-  const route = routes[url.pathname];
+  const route = url.pathname.startsWith("/api/box/") ? { ...box } : routes[url.pathname];
   if (route) {
     const handler = route[req.method ?? "GET"];
     if (!handler) {

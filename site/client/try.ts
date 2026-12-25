@@ -14,6 +14,7 @@ import {
   type PinnedKey,
   type Receipt,
 } from "@araxia/core";
+import verdicts from "../shared/verdicts.json" with { type: "json" };
 import { markFrom } from "./lib/mark.js";
 
 interface TillCheck {
@@ -34,6 +35,8 @@ interface Recorded {
   signature: string;
   answers: Record<string, Answer>;
 }
+
+document.documentElement.classList.add("js");
 
 const must = <T extends Element>(sel: string, root: ParentNode = document): T => {
   const el = root.querySelector<T>(sel);
@@ -235,14 +238,7 @@ async function playRecorded(rec: Recorded): Promise<void> {
 
 /* Cheats */
 
-const VERDICTS: Record<string, string> = {
-  action: "This is not the order the till made.",
-  nonce: "The till already carried this approval out.",
-  time: "This approval has run out.",
-  credential: "This is not the key the till was given.",
-  signature: "The signature does not check out.",
-  challenge: "The signature is for a different action.",
-};
+const VERDICTS: Record<string, string> = verdicts.verdicts;
 
 const LABELS: Record<string, string> = { payee: "Pay to", amount: "Amount", currency: "Currency", memo: "For" };
 

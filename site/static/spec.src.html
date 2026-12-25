@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>The Araxia format - Araxia</title>
+<meta name="description" content="The action, the challenge, the receipt and the checks, with test vectors to download.">
+<!--css-->
+</head>
+<body class="page">
+<!--top-->
+<main id="main" class="doc spec">
+  <h1>The format</h1>
+  <p class="lede">Two pages: what gets signed, and what gets checked. The reference code is <code>packages/core</code>, which uses only WebCrypto and has no dependencies. The test vectors at the end are the shortest way to write a second implementation.</p>
+
+  <h2 id="p1">Page one: what gets signed</h2>
+  <h3>The action</h3>
+  <p>An action is a JSON object that holds everything the person is shown. Its common fields are <code>v</code> (always 2), <code>kind</code>, <code>for</code> (the id of the machine that will act), <code>nonce</code> (32 random bytes from that machine, base64url), <code>asked</code> and <code>until</code> (UTC times such as <code>2026-12-25T10:00:00Z</code>). There are no floating point numbers anywhere, and an unknown field makes the action unreadable.</p>
+  <table>
+    <thead><tr><th scope="col">kind</th><th scope="col">Fields</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>run</code></th><td><code>argv</code> (list of text), <code>cwd</code>, <code>commit</code>, <code>dirty</code> (list of paths), <code>script</code>, <code>scriptSha256</code></td></tr>
+      <tr><th scope="row"><code>request</code></th><td><code>method</code>, <code>url</code>, <code>headers</code> (list of <code>Name: value</code>), <code>body</code> (text), <code>secrets</code> (names only)</td></tr>
+      <tr><th scope="row"><code>pay</code></th><td><code>payee</code>, <code>amount</code> (decimal text), <code>currency</code>, <code>memo</code></td></tr>
+    </tbody>
+  </table>
+  <h3>Canonical form and challenge</h3>
+  <p>The action is written in the canonical form of RFC 8785: keys sorted, no spaces, numbers and strings in the one allowed spelling. The WebAuthn challenge is the SHA-256 of the text <code>araxia/approve/v2</code>, one zero byte, and the canonical action in UTF-8. The machine's fresh <code>nonce</code> sits inside the action, so the challenge is new for every request.</p>
+  <h3>What the person sees</h3>
+  <p>A page shows every field, in an order the format fixes, and works out the challenge from the fields it shows. It does not take a hash from anyone. It will not offer the approve button when something cannot be shown plainly: an unknown kind, control or direction-changing characters (shown as <code>[U+202E]</code> and similar), letters from several alphabets mixed inside one word, an address with a user name in front of the host, or a secret placeholder that the list of secrets does not match.</p>
+
+  <h2 id="p2">Page two: what gets checked</h2>
+  <h3>The receipt</h3>
+  <p>A receipt is the action together with the WebAuthn response: <code>credentialId</code>, <code>authenticatorData</code>, <code>clientDataJSON</code> and <code>signature</code>. It is written as canonical JSON, base64url encoded. There is exactly one correct spelling of a receipt, and a reader refuses all others. There is no signature from a server.</p>
+  <h3>The checks, in order</h3>
+  <p>The machine that acts builds the action itself, checks the receipt against that, and then claims the nonce before it does anything. A verifier that only reads a receipt runs the same checks without an expected action. Each check reports <em>pass</em>, <em>fail</em> or <em>not run</em> with a sentence.</p>
+  <ol class="checks">
+    <li><b>format</b> The receipt is one canonical JSON document with an action and a response.</li>
+    <li><b>plain</b> Every field of the action can be shown as written.</li>
+    <li><b>action</b> The action in the receipt is the one the machine expected.</li>
+    <li><b>credential</b> The credential id is one the machine pinned.</li>
+    <li><b>authenticatorData</b> It is exactly 37 bytes with no extensions.</li>
+    <li><b>clientData</b> The browser's client data is well formed, with no duplicate keys.</li>
+    <li><b>rpId</b> The hash of the site name matches a pinned site.</li>
+    <li><b>origin</b> The page that asked is a pinned origin.</li>
+    <li><b>type</b> The type is <code>webauthn.get</code>.</li>
+    <li><b>crossOrigin</b> The request did not come from a frame on another site.</li>
+    <li><b>challenge</b> The challenge equals the one rebuilt from the expected action.</li>
+    <li><b>userPresent</b> and <b>userVerified</b> Both flags are set.</li>
+    <li><b>signature</b> The signature is valid for the pinned key, with the algorithm that key was pinned with: ES256 (DER in its one shortest form), RS256 (2048 bits or more) or EdDSA.</li>
+    <li><b>time</b> The time is not after <code>until</code> and not more than 60 seconds before <code>asked</code>.</li>
+  </ol>
+  <p>After these, the machine claims the nonce in one atomic step. If the claim fails, the approval was already used.</p>
+  <h3>The mailbox</h3>
+  <p>A phone and a machine pass messages through a server that stores them. One 32 byte secret travels in the QR code's URL fragment, which browsers do not send to servers. HKDF-SHA256 turns it into the mailbox id and one AES-256-GCM key for each direction. The authenticated data holds the mailbox id, the direction and the message number, and every message has a random 96-bit IV. The server holds <code>PUT /api/box/&lt;id&gt;/&lt;n&gt;</code>, which stores a message once, and <code>GET /api/box/&lt;id&gt;/&lt;n&gt;?wait=25</code>, which waits up to 25 seconds. Messages are at most 32 KiB and are forgotten after an hour. The server sees random ids, sizes and times.</p>
+  <h3>What the format leaves out</h3>
+  <ul>
+    <li>Registration uses attestation <code>none</code>, so enrolling does not prove the device holds the private key. The first signed approval does.</li>
+    <li>Request bodies must be text.</li>
+    <li>High-S ECDSA signatures are accepted, because real authenticators produce them.</li>
+  </ul>
+
+  <h2 id="vectors">Test vectors</h2>
+  <p>Each file holds a receipt, the expected action, the pinned keys, the site and origin, and the time to check at. Each bad vector fails exactly one check, named in <code>expect</code>. The Chrome vector was made by a real browser with its test authenticator. Open any of them in the verifier to see every check run.</p>
+  <!--vectors-->
+</main>
+<!--foot-->
+</body>
+</html>

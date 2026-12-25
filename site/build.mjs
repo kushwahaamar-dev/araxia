@@ -3,7 +3,8 @@ import { build } from "esbuild";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { css, foot, sheets, tabs, top } from "./pages.mjs";
+import { css, foot, recordedSection, vectorsTable, sheets, tabs, top } from "./pages.mjs";
+import words from "./shared/verdicts.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -44,17 +45,27 @@ await build({
 
 await cp(at("static"), at("public"), { recursive: true });
 await cp(at("..", "packages", "form", "form.css"), at("public", "form.css"));
+const recorded = recordedSection(JSON.parse(await readFile(at("static", "recorded.json"), "utf8")), words);
+const vectors = [];
+for (const dir of ["good", "bad"]) {
+  for (const f of (await readdir(at("..", "packages", "core", "vectors", dir))).sort()) {
+    const file = JSON.parse(await readFile(at("..", "packages", "core", "vectors", dir, f), "utf8"));
+    vectors.push({ dir, name: f.replace(".json", ""), description: file.description, expect: file.expect, file });
+  }
+}
 for (const name of await readdir(at("static"))) {
   if (!name.endsWith(".src.html")) continue;
   await rm(at("public", name));
   const html = await readFile(at("static", name), "utf8");
   await writeFile(
     at("public", name.replace(".src", "")),
-    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--recorded-->", ""),
+    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--recorded-->", recorded).replace("<!--vectors-->", vectorsTable(vectors)),
   );
 }
 const fonts = at("..", "packages", "form", "fonts");
 await cp(join(fonts, "libre-franklin-latin-wght.woff2"), at("public", "fonts", "franklin.woff2"));
 await cp(join(fonts, "courier-prime-400.woff2"), at("public", "fonts", "courier.woff2"));
 await cp(join(fonts, "courier-prime-700.woff2"), at("public", "fonts", "courier-bold.woff2"));
+for (const name of ["approve", "pair"]) await cp(at("..", "packages", "gate", "approve.html"), at("public", `${name}.html`));
+await cp(at("..", "packages", "gate", "approve.sha256"), at("public", "approve.sha256"));
 await cp(at("..", "packages", "core", "vectors"), at("public", "vectors"), { recursive: true });

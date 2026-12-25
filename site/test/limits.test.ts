@@ -4,14 +4,15 @@ import { startVisit as start } from "../server/till.js";
 import { clock, ctxFor, jsonOf, makeStore, post, type StoreKind } from "./helpers.js";
 
 const ID = "AAAAAAAAAAAAAAAAAAAAAA";
-const url = (seq: number, dir = "to-phone", id = ID): string => `https://araxia.test/api/mailbox?id=${id}&dir=${dir}&seq=${seq}`;
-const put = (seq: number, body: Uint8Array, ip = "198.51.100.1", dir = "to-phone"): Request =>
-  new Request(url(seq, dir), { method: "PUT", body: body as unknown as BodyInit, headers: { "x-real-ip": ip } });
-const get = (seq: number, ip = "198.51.100.1"): Request => new Request(url(seq), { headers: { "x-real-ip": ip } });
+const url = (n: number, id = ID, query = ""): string => `https://araxia.test/api/box/${id}/${n}${query}`;
+const put = (n: number, body: Uint8Array, ip = "198.51.100.1", id = ID): Request =>
+  new Request(url(n, id), { method: "PUT", body: body as unknown as BodyInit, headers: { "x-real-ip": ip } });
+const get = (n: number, ip = "198.51.100.1", query = ""): Request => new Request(url(n, ID, query), { headers: { "x-real-ip": ip } });
 const sealed = (n = 40): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
+const nap = (): Promise<void> => Promise.resolve();
 
 describe.each<StoreKind>(["memory", "postgres"])("mailbox (%s)", (kind) => {
-  it("holds a message byte for byte, once per slot", async () => {
+  it("holds a message byte for byte, once per number", async () => {
     const c = clock();
     const ctx = ctxFor(await makeStore(kind, c), c);
     const msg = sealed();
@@ -23,34 +24,62 @@ describe.each<StoreKind>(["memory", "postgres"])("mailbox (%s)", (kind) => {
     expect((await getMessage(get(1), ctx)).status).toBe(204);
   });
 
-  it("keeps the two directions apart and forgets after an hour", async () => {
+  it("answers a waiting reader as soon as the message arrives", async () => {
     const c = clock();
     const ctx = ctxFor(await makeStore(kind, c), c);
-    await putMessage(put(0, sealed(), "198.51.100.1", "to-gate"), ctx);
-    expect((await getMessage(get(0), ctx)).status).toBe(204);
+    const msg = sealed();
+    let polls = 0;
+    const sleep = async (): Promise<void> => {
+      if (++polls === 3) await putMessage(put(4, msg), ctx);
+    };
+    const got = await getMessage(get(4, "198.51.100.1", "?wait=25"), ctx, sleep);
+    expect(got.status).toBe(200);
+    expect(polls).toBe(3);
+    expect(new Uint8Array(await got.arrayBuffer())).toEqual(msg);
+  });
+
+  it("gives up with 204 when nothing arrives in the wait", async () => {
+    const c = clock();
+    const ctx = ctxFor(await makeStore(kind, c), c);
+    const res = await getMessage(get(5, "198.51.100.1", "?wait=1"), ctx, () => new Promise((r) => setTimeout(r, 450)));
+    expect(res.status).toBe(204);
+  });
+
+  it("forgets after an hour", async () => {
+    const c = clock();
+    const ctx = ctxFor(await makeStore(kind, c), c);
+    await putMessage(put(0, sealed()), ctx);
     c.t += 3_600_000;
-    const other = new Request(url(0, "to-gate"), { headers: { "x-real-ip": "198.51.100.1" } });
-    expect((await getMessage(other, ctx)).status).toBe(204);
+    expect((await getMessage(get(0), ctx, nap)).status).toBe(204);
   });
 
   it("refuses bad addresses and oversized or tiny messages", async () => {
     const c = clock();
     const ctx = ctxFor(await makeStore(kind, c), c);
-    expect((await putMessage(new Request(url(0, "to-phone", "short"), { method: "PUT", body: sealed() as unknown as BodyInit }), ctx)).status).toBe(400);
-    expect((await putMessage(new Request(url(64), { method: "PUT", body: sealed() as unknown as BodyInit }), ctx)).status).toBe(400);
-    expect((await putMessage(put(2, sealed(8193)), ctx)).status).toBe(413);
+    expect((await putMessage(put(0, sealed(), "198.51.100.1", "short"), ctx)).status).toBe(400);
+    expect((await putMessage(new Request(`https://araxia.test/api/box/${ID}/abc`, { method: "PUT", body: sealed() as unknown as BodyInit }), ctx)).status).toBe(400);
+    expect((await putMessage(put(2, sealed(32 * 1024 + 1)), ctx)).status).toBe(413);
     expect((await putMessage(put(3, sealed(10)), ctx)).status).toBe(400);
+    expect((await putMessage(put(6, sealed(32 * 1024)), ctx)).status).toBe(201);
+  });
+
+  it("accepts the address as a query too, which is what a Vercel rewrite gives it", async () => {
+    const c = clock();
+    const ctx = ctxFor(await makeStore(kind, c), c);
+    const q = new Request(`https://araxia.test/api/box?id=${ID}&n=7`, { method: "PUT", body: sealed() as unknown as BodyInit });
+    expect((await putMessage(q, ctx)).status).toBe(201);
+    expect((await getMessage(get(7), ctx)).status).toBe(200);
   });
 
   it("limits one address without a login, then lets it back in the next minute", async () => {
     const c = clock();
     const ctx = ctxFor(await makeStore(kind, c), c);
     const codes: number[] = [];
-    for (let i = 0; i < 125; i++) codes.push((await putMessage(put(i % 60, sealed(), "198.51.100.9"), ctx)).status);
+    for (let i = 0; i < 125; i++) codes.push((await putMessage(put(i % 100, sealed(), "198.51.100.9"), ctx)).status);
     expect(codes.filter((s) => s === 429).length).toBe(5);
     expect((await putMessage(put(5, sealed(), "198.51.100.10"), ctx)).status).not.toBe(429);
     c.t += 60_000;
-    expect((await putMessage(put(6, sealed(), "198.51.100.9"), ctx)).status).not.toBe(429);
+    expect((await putMessage(put(106, sealed(), "198.51.100.9"), ctx)).status).not.toBe(429);
   });
 });
 

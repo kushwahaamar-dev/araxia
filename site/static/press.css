@@ -147,7 +147,8 @@
 .stamp.show { animation: thud 0.28s cubic-bezier(0.2, 1.4, 0.5, 1) forwards; }
 @keyframes thud { from { opacity: 0; transform: rotate(-9deg) scale(1.6); } to { opacity: 0.88; transform: rotate(-9deg) scale(1); } }
 
-.tabs { position: relative; z-index: 5; display: flex; gap: 0.4rem; margin: 0 auto; max-width: 35rem; padding-top: 0; }
+.tabs { display: none; position: relative; z-index: 5; display: flex; gap: 0.4rem; margin: 0 auto; max-width: 35rem; padding-top: 0; }
+.js .tabs { display: flex; }
 .tabs button {
   flex: 1; font: inherit; font-size: 0.78rem; font-weight: 600; text-align: left; color: #1b1b22; line-height: 1.2;
   border: 0; border-top: 0.6rem solid var(--c); background: var(--c); padding: 0.45rem 0.5rem 0.5rem; border-radius: 0 0 2px 2px; cursor: pointer; min-height: 2.75rem; opacity: 0.86;

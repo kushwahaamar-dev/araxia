@@ -1,0 +1,23 @@
+{
+  "verdicts": {
+    "action": "This is not the order the till made.",
+    "nonce": "The till already carried this approval out.",
+    "time": "This approval has run out.",
+    "credential": "This is not the key the till was given.",
+    "signature": "The signature does not check out.",
+    "challenge": "The signature is for a different action."
+  },
+  "attempts": {
+    "amount": "Change the amount to 4200.00",
+    "payee": "Change who gets it to Maple Powr",
+    "other": "Use it for a $42 storage bill",
+    "twice": "Hand over the same approval a second time",
+    "late": "Hand it over after the minute is up",
+    "real": "Hand it over as it is"
+  },
+  "checks": {
+    "action": "expected action",
+    "nonce": "single-use number",
+    "time": "time window"
+  }
+}

@@ -57,3 +57,37 @@ export const top = `<a class="skip" href="#main">Skip to the content</a>
 export const foot = `<footer class="foot">
   <p>Araxia is open source under the MIT license. The hackathon version is under the tag <code>hackrice-2026</code>. The demo keeps nothing for longer than an hour.</p>
 </footer>`;
+
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** The recorded run as plain HTML, for visitors without scripts or passkeys. */
+export function recordedSection(rec, words) {
+  const order = ["amount", "payee", "other", "real", "twice", "late"];
+  const rows = order
+    .map((k) => {
+      const a = rec.answers[k];
+      if (!a) return "";
+      const said = a.outcome === "paid" ? "Paid. The till carried out the order once." : `Refused. ${words.verdicts[a.failed.id] ?? a.failed.sentence}`;
+      const check = a.failed ? words.checks[a.failed.id] ?? a.failed.id : "none";
+      return `<tr><th scope="row">${esc(words.attempts[k])}</th><td>${esc(said)}</td><td>${esc(check)}</td></tr>`;
+    })
+    .join("");
+  return `<section class="recorded" id="recorded" aria-labelledby="h-rec">
+    <h2 id="h-rec">A recorded run</h2>
+    <p>Recorded on ${esc(rec.recordedAt)}. ${esc(rec.how)} It is a recording and not your fingerprint. The answers are the till's own, copied down as they came. The order was a payment of 42.00 USD to ${esc(rec.action.payee)}.</p>
+    <table><thead><tr><th scope="col">What the agent tried</th><th scope="col">The till said</th><th scope="col">Failed check</th></tr></thead><tbody>${rows}</tbody></table>
+  </section>`;
+}
+
+/** One table row per vector file, with a download link and a link that opens it in the verifier. */
+export function vectorsTable(vectors) {
+  const rows = vectors
+    .map((v) => {
+      const result = v.expect.ok ? "Accepted" : `Rejected on ${v.expect.fails.join(", ")}`;
+      const open = Buffer.from(JSON.stringify(v.file)).toString("base64url");
+      return `<tr><th scope="row"><code>${esc(v.name)}</code></th><td>${esc(v.description)}</td><td>${esc(result)}</td><td><a href="/vectors/${v.dir}/${v.name}.json" download>Download<span class="visually-hidden"> ${esc(v.name)}</span></a><a href="/verify#${open}">Open in the verifier<span class="visually-hidden">: ${esc(v.name)}</span></a></td></tr>`;
+    })
+    .join("");
+  return `<table class="vec"><thead><tr><th scope="col">Vector</th><th scope="col">What it tests</th><th scope="col">Result</th><th scope="col"><span class="visually-hidden">Links</span></th></tr></thead><tbody>${rows}</tbody></table>
+  <p><a href="/vectors/canonical.json" download>Download the RFC 8785 examples</a>, used to test the canonical form.</p>`;
+}

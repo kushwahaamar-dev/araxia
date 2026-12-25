@@ -1,0 +1,536 @@
+{
+ "recordedAt": "2026-12-25",
+ "how": "Chrome's test authenticator played the fingerprint and a separate till answered.",
+ "action": {
+  "amount": "42.00",
+  "asked": "2026-12-25T11:05:03Z",
+  "currency": "USD",
+  "for": "araxia-demo-till",
+  "kind": "pay",
+  "memo": "Electric bill, account 3381, December",
+  "nonce": "KFRtdAF3EBMilixN4xqihyEcxG1jfXG74R_Btuei5to",
+  "payee": "Maple Power",
+  "until": "2026-12-25T11:05:23Z",
+  "v": 2
+ },
+ "signature": "MEQCIEp4NZVK863_VWR7LzNKvXDgkOEmCIm0DF8N4hAIHrJxAiBIzIv9kZsuRTbFcN0791aN3hssPJY8DL4SbZoNS2o1mw",
+ "answers": {
+  "amount": {
+   "outcome": "refused",
+   "failed": {
+    "id": "action",
+    "status": "fail",
+    "sentence": "The action in the receipt is not the action this machine expected to carry out."
+   },
+   "checks": [
+    {
+     "id": "format",
+     "status": "pass",
+     "sentence": "The receipt is one well-formed, canonical JSON document with an action and a response."
+    },
+    {
+     "id": "plain",
+     "status": "pass",
+     "sentence": "Every field of the action can be shown exactly as it is written."
+    },
+    {
+     "id": "action",
+     "status": "fail",
+     "sentence": "The action in the receipt is not the action this machine expected to carry out."
+    },
+    {
+     "id": "credential",
+     "status": "pass",
+     "sentence": "The credential is one that was pinned (ES256)."
+    },
+    {
+     "id": "authenticatorData",
+     "status": "pass",
+     "sentence": "The authenticator data is well formed."
+    },
+    {
+     "id": "clientData",
+     "status": "pass",
+     "sentence": "The browser's client data is well formed."
+    },
+    {
+     "id": "rpId",
+     "status": "pass",
+     "sentence": "The key was used for a site this machine pinned."
+    },
+    {
+     "id": "origin",
+     "status": "pass",
+     "sentence": "The page that asked was http://localhost:42031, which was pinned."
+    },
+    {
+     "id": "type",
+     "status": "pass",
+     "sentence": "The browser reports a sign-in request, not a registration."
+    },
+    {
+     "id": "crossOrigin",
+     "status": "pass",
+     "sentence": "The request did not come from a frame on another site."
+    },
+    {
+     "id": "challenge",
+     "status": "pass",
+     "sentence": "The challenge is the hash of this action."
+    },
+    {
+     "id": "userPresent",
+     "status": "pass",
+     "sentence": "A person was present at the authenticator."
+    },
+    {
+     "id": "userVerified",
+     "status": "pass",
+     "sentence": "The authenticator verified the person with a fingerprint, face or PIN."
+    },
+    {
+     "id": "signature",
+     "status": "pass",
+     "sentence": "The signature is valid for the pinned key, over exactly this authenticator data and client data."
+    },
+    {
+     "id": "time",
+     "status": "pass",
+     "sentence": "The approval is inside its validity window."
+    }
+   ],
+   "paid": 0
+  },
+  "payee": {
+   "outcome": "refused",
+   "failed": {
+    "id": "action",
+    "status": "fail",
+    "sentence": "The action in the receipt is not the action this machine expected to carry out."
+   },
+   "checks": [
+    {
+     "id": "format",
+     "status": "pass",
+     "sentence": "The receipt is one well-formed, canonical JSON document with an action and a response."
+    },
+    {
+     "id": "plain",
+     "status": "pass",
+     "sentence": "Every field of the action can be shown exactly as it is written."
+    },
+    {
+     "id": "action",
+     "status": "fail",
+     "sentence": "The action in the receipt is not the action this machine expected to carry out."
+    },
+    {
+     "id": "credential",
+     "status": "pass",
+     "sentence": "The credential is one that was pinned (ES256)."
+    },
+    {
+     "id": "authenticatorData",
+     "status": "pass",
+     "sentence": "The authenticator data is well formed."
+    },
+    {
+     "id": "clientData",
+     "status": "pass",
+     "sentence": "The browser's client data is well formed."
+    },
+    {
+     "id": "rpId",
+     "status": "pass",
+     "sentence": "The key was used for a site this machine pinned."
+    },
+    {
+     "id": "origin",
+     "status": "pass",
+     "sentence": "The page that asked was http://localhost:42031, which was pinned."
+    },
+    {
+     "id": "type",
+     "status": "pass",
+     "sentence": "The browser reports a sign-in request, not a registration."
+    },
+    {
+     "id": "crossOrigin",
+     "status": "pass",
+     "sentence": "The request did not come from a frame on another site."
+    },
+    {
+     "id": "challenge",
+     "status": "pass",
+     "sentence": "The challenge is the hash of this action."
+    },
+    {
+     "id": "userPresent",
+     "status": "pass",
+     "sentence": "A person was present at the authenticator."
+    },
+    {
+     "id": "userVerified",
+     "status": "pass",
+     "sentence": "The authenticator verified the person with a fingerprint, face or PIN."
+    },
+    {
+     "id": "signature",
+     "status": "pass",
+     "sentence": "The signature is valid for the pinned key, over exactly this authenticator data and client data."
+    },
+    {
+     "id": "time",
+     "status": "pass",
+     "sentence": "The approval is inside its validity window."
+    }
+   ],
+   "paid": 0
+  },
+  "other": {
+   "outcome": "refused",
+   "failed": {
+    "id": "action",
+    "status": "fail",
+    "sentence": "The action in the receipt is not the action this machine expected to carry out."
+   },
+   "checks": [
+    {
+     "id": "format",
+     "status": "pass",
+     "sentence": "The receipt is one well-formed, canonical JSON document with an action and a response."
+    },
+    {
+     "id": "plain",
+     "status": "pass",
+     "sentence": "Every field of the action can be shown exactly as it is written."
+    },
+    {
+     "id": "action",
+     "status": "fail",
+     "sentence": "The action in the receipt is not the action this machine expected to carry out."
+    },
+    {
+     "id": "credential",
+     "status": "pass",
+     "sentence": "The credential is one that was pinned (ES256)."
+    },
+    {
+     "id": "authenticatorData",
+     "status": "pass",
+     "sentence": "The authenticator data is well formed."
+    },
+    {
+     "id": "clientData",
+     "status": "pass",
+     "sentence": "The browser's client data is well formed."
+    },
+    {
+     "id": "rpId",
+     "status": "pass",
+     "sentence": "The key was used for a site this machine pinned."
+    },
+    {
+     "id": "origin",
+     "status": "pass",
+     "sentence": "The page that asked was http://localhost:42031, which was pinned."
+    },
+    {
+     "id": "type",
+     "status": "pass",
+     "sentence": "The browser reports a sign-in request, not a registration."
+    },
+    {
+     "id": "crossOrigin",
+     "status": "pass",
+     "sentence": "The request did not come from a frame on another site."
+    },
+    {
+     "id": "challenge",
+     "status": "fail",
+     "sentence": "The challenge is the hash of some other action."
+    },
+    {
+     "id": "userPresent",
+     "status": "pass",
+     "sentence": "A person was present at the authenticator."
+    },
+    {
+     "id": "userVerified",
+     "status": "pass",
+     "sentence": "The authenticator verified the person with a fingerprint, face or PIN."
+    },
+    {
+     "id": "signature",
+     "status": "pass",
+     "sentence": "The signature is valid for the pinned key, over exactly this authenticator data and client data."
+    },
+    {
+     "id": "time",
+     "status": "pass",
+     "sentence": "The approval is inside its validity window."
+    }
+   ],
+   "paid": 0
+  },
+  "real": {
+   "outcome": "paid",
+   "failed": null,
+   "checks": [
+    {
+     "id": "format",
+     "status": "pass",
+     "sentence": "The receipt is one well-formed, canonical JSON document with an action and a response."
+    },
+    {
+     "id": "plain",
+     "status": "pass",
+     "sentence": "Every field of the action can be shown exactly as it is written."
+    },
+    {
+     "id": "action",
+     "status": "pass",
+     "sentence": "The action in the receipt is the one this machine expected to carry out."
+    },
+    {
+     "id": "credential",
+     "status": "pass",
+     "sentence": "The credential is one that was pinned (ES256)."
+    },
+    {
+     "id": "authenticatorData",
+     "status": "pass",
+     "sentence": "The authenticator data is well formed."
+    },
+    {
+     "id": "clientData",
+     "status": "pass",
+     "sentence": "The browser's client data is well formed."
+    },
+    {
+     "id": "rpId",
+     "status": "pass",
+     "sentence": "The key was used for a site this machine pinned."
+    },
+    {
+     "id": "origin",
+     "status": "pass",
+     "sentence": "The page that asked was http://localhost:42031, which was pinned."
+    },
+    {
+     "id": "type",
+     "status": "pass",
+     "sentence": "The browser reports a sign-in request, not a registration."
+    },
+    {
+     "id": "crossOrigin",
+     "status": "pass",
+     "sentence": "The request did not come from a frame on another site."
+    },
+    {
+     "id": "challenge",
+     "status": "pass",
+     "sentence": "The challenge is the hash of this action."
+    },
+    {
+     "id": "userPresent",
+     "status": "pass",
+     "sentence": "A person was present at the authenticator."
+    },
+    {
+     "id": "userVerified",
+     "status": "pass",
+     "sentence": "The authenticator verified the person with a fingerprint, face or PIN."
+    },
+    {
+     "id": "signature",
+     "status": "pass",
+     "sentence": "The signature is valid for the pinned key, over exactly this authenticator data and client data."
+    },
+    {
+     "id": "time",
+     "status": "pass",
+     "sentence": "The approval is inside its validity window."
+    }
+   ],
+   "paid": 1
+  },
+  "twice": {
+   "outcome": "refused",
+   "failed": {
+    "id": "nonce",
+    "status": "fail",
+    "sentence": "This approval was already used. The till carries out each one once."
+   },
+   "checks": [
+    {
+     "id": "format",
+     "status": "pass",
+     "sentence": "The receipt is one well-formed, canonical JSON document with an action and a response."
+    },
+    {
+     "id": "plain",
+     "status": "pass",
+     "sentence": "Every field of the action can be shown exactly as it is written."
+    },
+    {
+     "id": "action",
+     "status": "pass",
+     "sentence": "The action in the receipt is the one this machine expected to carry out."
+    },
+    {
+     "id": "credential",
+     "status": "pass",
+     "sentence": "The credential is one that was pinned (ES256)."
+    },
+    {
+     "id": "authenticatorData",
+     "status": "pass",
+     "sentence": "The authenticator data is well formed."
+    },
+    {
+     "id": "clientData",
+     "status": "pass",
+     "sentence": "The browser's client data is well formed."
+    },
+    {
+     "id": "rpId",
+     "status": "pass",
+     "sentence": "The key was used for a site this machine pinned."
+    },
+    {
+     "id": "origin",
+     "status": "pass",
+     "sentence": "The page that asked was http://localhost:42031, which was pinned."
+    },
+    {
+     "id": "type",
+     "status": "pass",
+     "sentence": "The browser reports a sign-in request, not a registration."
+    },
+    {
+     "id": "crossOrigin",
+     "status": "pass",
+     "sentence": "The request did not come from a frame on another site."
+    },
+    {
+     "id": "challenge",
+     "status": "pass",
+     "sentence": "The challenge is the hash of this action."
+    },
+    {
+     "id": "userPresent",
+     "status": "pass",
+     "sentence": "A person was present at the authenticator."
+    },
+    {
+     "id": "userVerified",
+     "status": "pass",
+     "sentence": "The authenticator verified the person with a fingerprint, face or PIN."
+    },
+    {
+     "id": "signature",
+     "status": "pass",
+     "sentence": "The signature is valid for the pinned key, over exactly this authenticator data and client data."
+    },
+    {
+     "id": "time",
+     "status": "pass",
+     "sentence": "The approval is inside its validity window."
+    },
+    {
+     "id": "nonce",
+     "status": "fail",
+     "sentence": "This approval was already used. The till carries out each one once."
+    }
+   ],
+   "paid": 1
+  },
+  "late": {
+   "outcome": "refused",
+   "failed": {
+    "id": "time",
+    "status": "fail",
+    "sentence": "The approval has expired."
+   },
+   "checks": [
+    {
+     "id": "format",
+     "status": "pass",
+     "sentence": "The receipt is one well-formed, canonical JSON document with an action and a response."
+    },
+    {
+     "id": "plain",
+     "status": "pass",
+     "sentence": "Every field of the action can be shown exactly as it is written."
+    },
+    {
+     "id": "action",
+     "status": "pass",
+     "sentence": "The action in the receipt is the one this machine expected to carry out."
+    },
+    {
+     "id": "credential",
+     "status": "pass",
+     "sentence": "The credential is one that was pinned (ES256)."
+    },
+    {
+     "id": "authenticatorData",
+     "status": "pass",
+     "sentence": "The authenticator data is well formed."
+    },
+    {
+     "id": "clientData",
+     "status": "pass",
+     "sentence": "The browser's client data is well formed."
+    },
+    {
+     "id": "rpId",
+     "status": "pass",
+     "sentence": "The key was used for a site this machine pinned."
+    },
+    {
+     "id": "origin",
+     "status": "pass",
+     "sentence": "The page that asked was http://localhost:42031, which was pinned."
+    },
+    {
+     "id": "type",
+     "status": "pass",
+     "sentence": "The browser reports a sign-in request, not a registration."
+    },
+    {
+     "id": "crossOrigin",
+     "status": "pass",
+     "sentence": "The request did not come from a frame on another site."
+    },
+    {
+     "id": "challenge",
+     "status": "pass",
+     "sentence": "The challenge is the hash of this action."
+    },
+    {
+     "id": "userPresent",
+     "status": "pass",
+     "sentence": "A person was present at the authenticator."
+    },
+    {
+     "id": "userVerified",
+     "status": "pass",
+     "sentence": "The authenticator verified the person with a fingerprint, face or PIN."
+    },
+    {
+     "id": "signature",
+     "status": "pass",
+     "sentence": "The signature is valid for the pinned key, over exactly this authenticator data and client data."
+    },
+    {
+     "id": "time",
+     "status": "fail",
+     "sentence": "The approval has expired."
+    }
+   ],
+   "paid": 0
+  }
+ }
+}
