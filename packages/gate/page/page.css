@@ -1,0 +1,9 @@
+.status { margin: 2rem 0.5rem; font-size: 1.15rem; }
+.status strong { display: block; font-size: 1.4rem; margin-bottom: 0.3rem; }
+.copy-title { font-weight: 700; font-size: 0.85rem; color: var(--print); margin: 0 0 0.4rem; }
+.lift-hint { background: none; border: 0; font: inherit; font-size: 0.8rem; color: var(--print); text-decoration: underline; padding: 0.4rem 0; cursor: pointer; }
+.why { margin: 0.6rem 0 0; }
+.why label { display: block; font-size: 0.75rem; color: var(--print); }
+.stamp { margin-top: 0.5rem; }
+.tiny { font-size: 0.75rem; }
+noscript { display: block; padding: 1rem; }

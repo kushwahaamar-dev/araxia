@@ -29,3 +29,5 @@ node_modules/
 client_secret*.json
 *.apps.googleusercontent.com.json
 .chrome-tmp/
+node_modules/
+release/
