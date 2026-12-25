@@ -128,7 +128,7 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
     });
   });
   if (answer.ok) stamp(answer.sig);
-  show(...(answer.ok ? [el("div", { class: "status", role: "status" }, el("strong", {}, "Approved"), "Your fingerprint signed exactly what was shown."), stack] : [el("div", { class: "status", role: "status" }, el("strong", {}, "Refused"), "Nothing was run.")]));
+  show(...(answer.ok ? [el("div", { class: "status", role: "status" }, el("strong", {}, "Approved"), `Your fingerprint signed exactly what was shown.${t.kind === "phone" ? " Keep this page open: the next request shows up here." : ""}`), stack] : [el("div", { class: "status", role: "status" }, el("strong", {}, "Refused"), `Nothing was run.${t.kind === "phone" ? " Keep this page open for the next request." : ""}`)]));
   for (const bar of document.querySelectorAll(".bar, .why, .lift-hint")) bar.remove();
 }
 
@@ -185,7 +185,6 @@ async function main(): Promise<void> {
     if (msg.type === "ask") await ask(t, msg);
     else await enroll(t, msg);
     if (t.kind === "local") return;
-    status("Waiting for your computer", "Keep this page open. The next request shows up here.");
   }
 }
 
