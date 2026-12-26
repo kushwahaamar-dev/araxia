@@ -45,6 +45,15 @@ describe.each<StoreKind>(["memory", "postgres"])("mailbox (%s)", (kind) => {
     expect(res.status).toBe(204);
   });
 
+  it("answers at once when the server is not allowed to hold questions open, as on Vercel", async () => {
+    const c = clock();
+    const ctx = ctxFor(await makeStore(kind, c), c, { holdMs: 0 });
+    let naps = 0;
+    const res = await getMessage(get(5, "198.51.100.1", "?wait=25"), ctx, () => Promise.resolve(void naps++));
+    expect(res.status).toBe(204);
+    expect(naps).toBe(0);
+  });
+
   it("forgets after an hour", async () => {
     const c = clock();
     const ctx = ctxFor(await makeStore(kind, c), c);

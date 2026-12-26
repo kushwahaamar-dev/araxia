@@ -10,6 +10,8 @@ export interface Ctx {
   tillId: string;
   /** How long an approval stays valid, in milliseconds. */
   approvalMs: number;
+  /** The longest a mailbox question is held open, in milliseconds. 0 answers at once. */
+  holdMs: number;
 }
 
 export const HOUR = 3_600_000;

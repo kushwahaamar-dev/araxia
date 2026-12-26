@@ -37,8 +37,9 @@ export function putMessage(request: Request, ctx: Ctx): Promise<Response> {
 export function getMessage(request: Request, ctx: Ctx, sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))): Promise<Response> {
   return guard(async () => {
     const { key, wait } = slot(new URL(request.url));
-    await limit(ctx, request, "box-get", 240, 60_000, 60_000);
-    const deadline = Date.now() + wait;
+    await limit(ctx, request, "box-get", 120, 3000, 60_000);
+    await limit(ctx, request, "box-get-day", 5000, 20_000, 24 * HOUR);
+    const deadline = Date.now() + Math.min(wait, ctx.holdMs);
     for (;;) {
       const stored = await ctx.store.get(key);
       if (stored !== null) {

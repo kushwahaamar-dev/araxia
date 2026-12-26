@@ -31,6 +31,8 @@ export function context(): Promise<Ctx> {
     origins: (process.env.ARAXIA_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
     tillId: process.env.ARAXIA_TILL_ID ?? "araxia-demo-till",
     approvalMs: Number(process.env.ARAXIA_APPROVAL_SECONDS ?? 60) * 1000,
+    // Vercel charges for every second a request is held open, so there the readers come back instead
+    holdMs: Number(process.env.ARAXIA_HOLD_SECONDS ?? (process.env.VERCEL ? 0 : 25)) * 1000,
   }));
   cached = opening;
   // a failed start is not kept, so the next request tries again

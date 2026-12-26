@@ -11,6 +11,10 @@ export interface MemoryBox {
   held(): (readonly [string, Uint8Array])[];
   /** For tests: moves the clock the 15 minute expiry reads. */
   advance(ms: number): void;
+  /** For tests: the next questions get a 500, a 429 or a dropped connection, in this order. */
+  trouble(...kinds: (500 | 429 | "drop")[]): void;
+  /** For tests: how many times someone asked for a message. */
+  asked(): number;
 }
 
 const EXPIRY_MS = 15 * 60 * 1000;
@@ -18,11 +22,14 @@ const EXPIRY_MS = 15 * 60 * 1000;
 /**
  * The mailbox and the approval page in memory, for tests and self-hosting.
  * Same interface as the site's: create-only PUT, long-poll GET, 32 kB, 15 minute expiry.
+ * With holds: false a GET is answered at once, the way the hosted site does it.
  */
-export async function startMemoryBox(port: number): Promise<MemoryBox> {
+export async function startMemoryBox(port: number, opts: { holds?: boolean } = {}): Promise<MemoryBox> {
   const store = new Map<string, { body: Uint8Array; at: number }>();
   const waiters = new Map<string, (() => void)[]>();
   let skew = 0;
+  let asked = 0;
+  const troubles: (500 | 429 | "drop")[] = [];
   const now = (): number => Date.now() + skew;
   const live = (key: string): Uint8Array | null => {
     const m = store.get(key);
@@ -60,12 +67,16 @@ export async function startMemoryBox(port: number): Promise<MemoryBox> {
       return;
     }
     if (req.method === "GET") {
+      asked++;
+      const bad = troubles.shift();
+      if (bad === "drop") return void req.socket.destroy();
+      if (bad !== undefined) return void res.writeHead(bad).end();
       const reply = (): void => {
         const body = live(key);
         if (body) res.writeHead(200, { "content-type": "application/octet-stream", "content-length": body.length }).end(body);
         else res.writeHead(204).end();
       };
-      const wait = Math.min(Number(url.searchParams.get("wait") ?? 0), 25);
+      const wait = opts.holds === false ? 0 : Math.min(Number(url.searchParams.get("wait") ?? 0), 25);
       if (live(key) !== null || wait <= 0) return reply();
       const timer = setTimeout(reply, wait * 1000);
       waiters.set(key, [...(waiters.get(key) ?? []), () => (clearTimeout(timer), reply())]);
@@ -79,6 +90,8 @@ export async function startMemoryBox(port: number): Promise<MemoryBox> {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     held: () => [...store].map(([k, v]) => [k, v.body] as const),
     advance: (ms) => void (skew += ms),
+    trouble: (...kinds) => void troubles.push(...kinds),
+    asked: () => asked,
     close: () =>
       new Promise((resolve) => {
         server.closeAllConnections();

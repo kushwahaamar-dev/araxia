@@ -17,9 +17,9 @@ interface Phone {
 }
 
 /** Plays the phone's side of the mailbox with a software key, the way the page does. */
-async function withPhone(behaviour: Phone["decide"]): Promise<Rig> {
+async function withPhone(behaviour: Phone["decide"], opts: { holds?: boolean } = {}): Promise<Rig> {
   const r = await rig();
-  box = await startMemoryBox(PORT);
+  box = await startMemoryBox(PORT, opts);
   const secret = newSecret();
   r.cfg.site = box.url;
   r.cfg.mailbox = { secret: toB64u(secret), next: 0 };
@@ -60,6 +60,23 @@ describe("asking through the mailbox", () => {
     expect(out.ok).toBe(true);
     expect(readLog(r.home).map((e) => e.event)).toEqual(["asked", "approved"]);
   });
+
+  it("keeps waiting through a busy server and a dropped connection, and does not hammer a mailbox that answers at once", async () => {
+    let asked = 0;
+    const r = await withPhone(async () => {
+      // while the person decides, only the gate is asking
+      const before = box!.asked();
+      box!.trouble(500, "drop");
+      await new Promise((res) => setTimeout(res, 7_000));
+      asked = box!.asked() - before;
+      return "sign";
+    }, { holds: false });
+    const out = await approve(build(r), r.cfg, { via: "phone" });
+    expect(out.ok).toBe(true);
+    // two failures and the rests between them; without rests this would be hundreds
+    expect(asked).toBeGreaterThan(1);
+    expect(asked).toBeLessThan(8);
+  }, 20_000);
 
   it("rejects an answer that signs a different amount, and says which check failed", async () => {
     const r = await withPhone(() => Promise.resolve("tamper"));

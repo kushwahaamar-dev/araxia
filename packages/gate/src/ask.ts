@@ -16,7 +16,8 @@ import {
   type Receipt,
   type Registration,
 } from "@araxia/core";
-import { httpBox } from "./box.js";
+import { BoxBusy, BoxError, httpBox } from "./box.js";
+import { restMs } from "./pace.js";
 import { withAskLock } from "./lock.js";
 import { startLocal } from "./local.js";
 import { pageHash } from "./page.js";
@@ -80,9 +81,25 @@ async function exchange(cfg: Config, via: "local" | "phone", message: Record<str
   await client.put(box.id, n, await seal(box, "to-phone", n, utf8(JSON.stringify(message))));
   const link = `${cfg.site.replace(/\/+$/, "")}/${expectEnroll ? "pair" : "approve"}#${cfg.mailbox.secret}.${n}`;
   say(`Approve on your phone. If the page is not already open, scan this or open:\n${renderQr(link)}\n  ${link}`);
+  const started = performance.now();
+  let trouble: unknown = null;
   while (performance.now() < deadline) {
-    const sealed = await client.get(box.id, n + 1, 25);
-    if (sealed === null) continue;
+    const asked = performance.now();
+    let sealed: Uint8Array | null = null;
+    trouble = null;
+    try {
+      sealed = await client.get(box.id, n + 1, 25);
+    } catch (e) {
+      // a lost connection or a busy server is no answer yet; anything else the mailbox does wrong ends the question
+      if (e instanceof BoxError && !(e instanceof BoxBusy)) throw e;
+      trouble = e;
+    }
+    if (sealed === null) {
+      const now = performance.now();
+      const rest = restMs({ tookMs: now - asked, sinceStartMs: now - started, failed: trouble !== null, tooMany: trouble instanceof BoxBusy && trouble.status === 429 });
+      await new Promise((r) => setTimeout(r, Math.max(0, Math.min(rest, deadline - now))));
+      continue;
+    }
     try {
       const reply = JSON.parse(fromUtf8(await open(box, "to-gate", n + 1, sealed))) as unknown;
       return isObject(reply) ? (reply as unknown as Reply) : "garbled";
@@ -90,6 +107,7 @@ async function exchange(cfg: Config, via: "local" | "phone", message: Record<str
       return "garbled";
     }
   }
+  if (trouble !== null) say("The mailbox could not be reached at the end, so an answer may have been missed.");
   return null;
 }
 

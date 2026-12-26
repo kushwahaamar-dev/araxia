@@ -2,8 +2,10 @@
 
 A phone-sized browser pairs by the QR link and approves through the mailbox on site/, and the gate only ever talks to that site.
 Needs a built gate (npm run build -w @araxia/gate) and a built site (npm run build -w @araxia/site).
+Set ARAXIA_SITE to an https address to run it against a deployed site instead of a local one.
 """
 import atexit
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -29,9 +31,12 @@ def check(name, ok, detail=""):
 home, env = scratch_env("phone")
 work = home / "work"
 work.mkdir()
-site = subprocess.Popen(["node", "--import", "tsx", "dev.ts"], cwd=SITE, env={**__import__("os").environ, "PORT": str(BOX_PORT)}, stdout=subprocess.PIPE, text=True)
-atexit.register(lambda: site.poll() is None and site.terminate())
-assert "araxia site" in (site.stdout.readline() if site.stdout else "")
+address = os.environ.get("ARAXIA_SITE")
+if address is None:
+    address = f"http://localhost:{BOX_PORT}"
+    site = subprocess.Popen(["node", "--import", "tsx", "dev.ts"], cwd=SITE, env={**os.environ, "PORT": str(BOX_PORT)}, stdout=subprocess.PIPE, text=True)
+    atexit.register(lambda: site.poll() is None and site.terminate())
+    assert "araxia site" in (site.stdout.readline() if site.stdout else "")
 
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -59,7 +64,7 @@ with sync_playwright() as p:
     laptop.get_by_text("Approved").wait_for()
     check("laptop setup", setup.finish()[0] == 0)
 
-    pair = Araxia(["pair", "--site", f"http://localhost:{BOX_PORT}"], env)
+    pair = Araxia(["pair", "--site", address], env)
     laptop.goto("about:blank")
     laptop.goto(pair.link())  # pairing a phone asks the laptop key first
     laptop.get_by_text("araxia", exact=False).first.wait_for()

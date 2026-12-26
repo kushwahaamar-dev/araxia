@@ -62,17 +62,22 @@ function headline(action: Action): HTMLElement | null {
   return null;
 }
 
+const hourMinute = (ms: number): string => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
 /** Counts down to the end of the request and withholds the button when it runs out. */
-function countdown(until: number, line: HTMLElement, yes: HTMLButtonElement): () => void {
-  const at = new Date(until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function countdown(until: number, line: HTMLElement, yes: HTMLButtonElement, ranOut: () => void): () => void {
+  const at = hourMinute(until);
   const tick = (): void => {
     const left = Math.max(0, Math.ceil((until - nowMs()) / 1000));
     line.textContent = left > 0 ? `Answer within ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} (until ${at})` : "This request has run out. Ask again from your computer.";
     line.classList.toggle("late", left === 0);
-    if (left === 0) yes.disabled = true;
+    if (left > 0) return;
+    yes.disabled = true;
+    window.clearInterval(timer);
+    ranOut();
   };
-  tick();
   const timer = window.setInterval(tick, 1000);
+  tick();
   return () => window.clearInterval(timer);
 }
 
@@ -181,11 +186,21 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
   yes.disabled = problems.length > 0;
   show(stack, el("div", { class: "bar" }, no, yes));
   const until = parseTime(action.until);
-  const stopClock = head && until !== null ? countdown(until, clock, yes) : () => undefined;
+  let over = false;
 
-  const answer = await new Promise<{ ok: true; sig: Uint8Array } | { ok: false }>((resolve) => {
+  const answer = await new Promise<{ ok: true; sig: Uint8Array } | { ok: false; ranOut?: true }>((resolve) => {
+    const stopClock =
+      head && until !== null
+        ? countdown(until, clock, yes, () => {
+            // the laptop page has nothing to wait for after this, so it keeps showing what ran out
+            if (t.kind !== "phone") return;
+            over = true;
+            resolve({ ok: false, ranOut: true });
+          })
+        : () => undefined;
     no.addEventListener("click", () => {
       yes.disabled = no.disabled = true;
+      stopClock();
       void t.send({ type: "refuse", note: why.value }).then(() => resolve({ ok: false }));
     });
     yes.addEventListener("click", () => {
@@ -201,7 +216,9 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
             clientDataJSON: toB64u(new Uint8Array(r.clientDataJSON)),
             signature: toB64u(new Uint8Array(r.signature)),
           };
+          if (over) return; // it ran out while the fingerprint sheet was open, and the page has moved on
           no.disabled = true;
+          stopClock();
           await t.send({ type: "answer", response });
           resolve({ ok: true, sig: fromB64u(response.signature) });
         } catch (e) {
@@ -212,7 +229,10 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
       })();
     });
   });
-  stopClock();
+  if (!answer.ok && answer.ranOut) {
+    t.skip();
+    return status("That request ran out", "Nothing was run. Keep this page open: the next one your computer sends shows up here.");
+  }
   if (answer.ok) stamp(answer.sig);
   copies.hidden = false;
   show(...(answer.ok ? [el("div", { class: "status ok", role: "status" }, el("strong", {}, "Approved"), `Your fingerprint signed exactly what was shown.${t.kind === "phone" ? " Keep this page open: the next request shows up here." : ""}`), stack] : [el("div", { class: "status no", role: "status" }, el("strong", {}, "Refused"), `Nothing was run.${t.kind === "phone" ? " Keep this page open for the next request." : ""}`)]));
@@ -256,6 +276,22 @@ async function enroll(t: Transport, msg: Extract<ToPage, { type: "enroll" }>): P
   status("Paired", t.kind === "phone" ? "Go back to your computer. It will show the next request here." : "You can close this page.");
 }
 
+/** Shown after ten quiet minutes. Touching the button, or coming back to the page, starts listening again. */
+function askToListen(): Promise<void> {
+  return new Promise((resolve) => {
+    const again = el("button", { class: "btn yes", type: "button" }, "Listen again");
+    show(el("div", { class: "status", role: "status" }, el("strong", {}, "Not listening"), "Nothing came for ten minutes, so this page stopped checking. A request your computer sends now is still here when you start again."), el("div", { class: "bar" }, again));
+    const on = (): void => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", on);
+      status("Waiting for your computer", "Nothing to approve yet.");
+      resolve();
+    };
+    again.addEventListener("click", on);
+    document.addEventListener("visibilitychange", on);
+  });
+}
+
 async function main(): Promise<void> {
   if (!window.isSecureContext || typeof PublicKeyCredential === "undefined") {
     return status("This browser cannot make or use passkeys", "Open this link in a current browser on a phone or laptop, over https or on localhost.");
@@ -265,11 +301,17 @@ async function main(): Promise<void> {
   if (hash.startsWith("local.")) t = localTransport(hash.slice(6));
   else if (/^[A-Za-z0-9_-]{43}(\.\d+)?$/.test(hash)) {
     const [secret, n] = hash.split(".");
-    t = await mailboxTransport(secret!, Number(n ?? 0));
+    t = await mailboxTransport(secret!, Number(n ?? 0), askToListen);
   } else return status("This link is incomplete", "Open the link or scan the code your computer printed. The part after the # carries the key and cannot be typed by hand.");
   status("Waiting for your computer", "Nothing to approve yet.");
   for (;;) {
     const msg = await t.next();
+    const until = msg.type === "ask" ? parseTime(String((msg.action as { until?: unknown } | null)?.until)) : null;
+    if (t.kind === "phone" && until !== null && nowMs() > until) {
+      t.skip();
+      status("Waiting for your computer", `A request ran out at ${hourMinute(until)} before this page could show it. If that time is still to come, this phone's clock is wrong.`);
+      continue;
+    }
     if (msg.type === "ask") await ask(t, msg);
     else await enroll(t, msg);
     if (t.kind === "local") return;

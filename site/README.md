@@ -10,7 +10,7 @@ Static pages and five small functions for Vercel's free plan, plus a dev server 
 | `/band` | The Fitbit Air recordings and the detector, with the numbers from other wearers |
 | `/approve`, `/pair` | The phone side. This is `packages/gate/approve.html` byte for byte, served with its own hash-based policy |
 | `/api/till/*` | The till: `start`, `pin`, `order`, `pay` |
-| `/api/box/<id>/<n>` | The mailbox: `PUT` stores a message once, `GET ?wait=25` waits for one |
+| `/api/box/<id>/<n>` | The mailbox: `PUT` stores a message once, `GET ?wait=25` waits for one where the server may hold it open, and answers at once where it may not |
 
 ## Run it
 
@@ -28,6 +28,8 @@ Environment variables, all optional:
 - `ARAXIA_ORIGINS`: comma separated origins the till will pin, for when a proxy changes the host. Default: the origin of the request itself.
 - `ARAXIA_APPROVAL_SECONDS`: how long a demo approval stays valid. Default 60.
 - `ARAXIA_TILL_ID`: the name the till gives itself in every order.
+- `ARAXIA_HOLD_SECONDS`: how long the mailbox may hold a question open while nothing has come. Default 25, and 0 on Vercel, where a held request is charged by the second. The page and the gate notice which of the two they are talking to and space their questions.
+- `ARAXIA_SITE_URL`: read when the site is built, for the link picture. Default `https://tryaraxia.vercel.app`.
 
 ## How it fits together
 

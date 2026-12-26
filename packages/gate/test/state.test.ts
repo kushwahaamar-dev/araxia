@@ -55,13 +55,23 @@ describe("state folder", () => {
   });
   it("does not lose changes when many processes update the config at once", async () => {
     const r = await rig();
-    const script = `import { updateConfig } from "${join(import.meta.dirname, "../src/state.ts")}"; updateConfig((c) => { c.guard.push(process.argv[1]); }, process.env.ARAXIA_HOME);`;
+    const script = `import { updateConfig } from "${join(import.meta.dirname, "../src/state.ts")}";
+      for (let k = 0; k < 80; k++) updateConfig((c) => { c.guard.push(process.argv[1] + "." + k); }, process.env.ARAXIA_HOME);`;
     const tsx = join(import.meta.dirname, "../../../node_modules/.bin/tsx");
-    await Promise.all(Array.from({ length: 8 }, (_, i) => new Promise<void>((resolve) => spawn(tsx, ["--eval", script, `rule${i}`], { env: { ...process.env, ARAXIA_HOME: r.home } }).on("close", () => resolve()))));
-    const guard = requireConfig(r.home).guard;
-    for (let i = 0; i < 8; i++) expect(guard).toContain(`rule${i}`);
-    void updateConfig;
-  });
+    const ends = await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        new Promise<string>((resolve) => {
+          const child = spawn(tsx, ["--eval", script, `rule${i}`], { env: { ...process.env, ARAXIA_HOME: r.home } });
+          let err = "";
+          child.stderr.on("data", (d) => (err += String(d)));
+          child.on("close", (code) => resolve(code === 0 ? "ok" : err));
+        }),
+      ),
+    );
+    expect(ends).toEqual(Array(8).fill("ok"));
+    const guard = new Set(requireConfig(r.home).guard);
+    for (let i = 0; i < 8; i++) for (let k = 0; k < 80; k++) expect(guard).toContain(`rule${i}.${k}`);
+  }, 30_000);
   it("logs one line per event", async () => {
     const r = await rig();
     appendLog({ event: "asked", summary: "x" }, r.home);

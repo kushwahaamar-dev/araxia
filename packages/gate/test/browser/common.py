@@ -93,10 +93,10 @@ def virtual_authenticator(context, page):
     return cdp
 
 
-def start_box(port):
+def start_box(port, *mode):
     """The in-memory mailbox and page server, as a child process we stop at exit."""
     tsx = GATE.parents[1] / "node_modules" / ".bin" / "tsx"
-    proc = subprocess.Popen([str(tsx), str(GATE / "test" / "browser" / "box-server.ts"), str(port)], stdout=subprocess.PIPE, text=True)
+    proc = subprocess.Popen([str(tsx), str(GATE / "test" / "browser" / "box-server.ts"), str(port), *mode], stdout=subprocess.PIPE, text=True)
     atexit.register(lambda: proc.poll() is None and proc.terminate())
     assert proc.stdout.readline().strip() == "ready"
     return proc

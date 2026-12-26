@@ -124,11 +124,16 @@ export function withFileLock<T>(lockFile: string, body: () => T): T {
       break;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-      if (Date.now() - statSync(lockFile).mtimeMs > 10_000) {
+      const held = statSync(lockFile, { throwIfNoEntry: false });
+      if (held === undefined) continue; // released between the two calls
+      if (Date.now() - held.mtimeMs > 10_000) {
         try {
           const aside = `${lockFile}.stale.${process.pid}`;
-          renameSync(lockFile, aside);
-          rmSync(aside, { force: true });
+          // another waiter may have replaced the abandoned lock with its own by now
+          if (statSync(lockFile).ino === held.ino) {
+            renameSync(lockFile, aside);
+            rmSync(aside, { force: true });
+          }
         } catch {
           /* someone else removed it first */
         }

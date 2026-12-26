@@ -103,7 +103,7 @@ The server listens on 127.0.0.1 only. It answers only requests whose `Host` head
 
 `PUT /api/box/:id/:n` (create only, 32 kB, 15 minutes) and `GET /api/box/:id/:n?wait=25`. Messages to the phone use even numbers and the reply is the next odd number. Every message is AES-GCM sealed with the direction, number and mailbox id as authenticated data, so the mailbox cannot swap, replay or edit messages, and it sees only random ids, sizes and times. A reply that does not decrypt ends the question. `src/box.ts` is the client; `src/memory-box.ts` is an in-memory server with the same interface, used by the tests, which also serves the page.
 
-There is no Web Push in this build. The phone page stays open and long-polls, and each question comes with its own link and QR code (`/approve#SECRET.N`).
+There is no Web Push in this build. The phone page stays open and keeps asking the mailbox, and each question comes with its own link and QR code (`/approve#SECRET.N`). A server may hold a question open for up to 25 seconds. One that answers at once, like the hosted site, is asked every 1.5 seconds at first and every 5 seconds later. The page keeps asking through a lost network, and after ten quiet minutes it stops until you touch it or come back to it.
 
 ## The Claude Code hook
 

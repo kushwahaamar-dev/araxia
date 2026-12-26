@@ -31,6 +31,7 @@ export const ctxFor = (store: Store, c: Clock, over: Partial<Ctx> = {}): Ctx => 
   origins: [],
   tillId: "araxia-test-till",
   approvalMs: 60_000,
+  holdMs: 25_000,
   ...over,
 });
 
