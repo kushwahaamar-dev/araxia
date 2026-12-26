@@ -23,7 +23,9 @@ function slot(url: URL): { key: string; wait: number } {
 export function putMessage(request: Request, ctx: Ctx): Promise<Response> {
   return guard(async () => {
     const { key } = slot(new URL(request.url));
-    await limit(ctx, request, "box-put", 120, 6000, 60_000);
+    await limit(ctx, request, "box-put", 60, 1000, 60_000);
+    // each message is kept for an hour, so this is also the most the mailbox can hold: about 130 MB
+    await limit(ctx, request, "box-put-hour", 400, 3000, HOUR);
     const body = await readBytes(request, MAX_MESSAGE);
     if (body.length < 28) throw new Refusal(400, "A sealed message is at least 28 bytes.");
     if (!(await ctx.store.claim(key, toB64u(body), HOUR))) throw new Refusal(409, "That number already holds a message.");

@@ -31,3 +31,4 @@ client_secret*.json
 .chrome-tmp/
 node_modules/
 release/
+.vercel

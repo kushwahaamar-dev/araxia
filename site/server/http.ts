@@ -38,6 +38,7 @@ export async function guard(run: () => Promise<Response>): Promise<Response> {
     return await run();
   } catch (e) {
     if (e instanceof Refusal) return fail(e.status, e.message);
+    console.error("request failed:", e instanceof Error ? e.message : "unknown error");
     return fail(500, "The server hit an error it did not expect.");
   }
 }

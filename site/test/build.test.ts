@@ -58,7 +58,7 @@ describe("the built site", () => {
   it("has a tracked file for every function, because Vercel looks for them before it builds", () => {
     const names = ["box", "till/start", "till/pin", "till/order", "till/pay"];
     for (const n of names) {
-      const verbs = [...readFileSync(join(root, "entries", `${n}.ts`), "utf8").matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+      const verbs = [...readFileSync(join(root, "entries", `${n}.ts`), "utf8").matchAll(/export function (\w+)/g)].map((m) => m[1]);
       expect(readFileSync(join(root, "api", `${n}.mjs`), "utf8")).toBe(`export { ${verbs.join(", ")} } from "${"../".repeat(n.split("/").length)}functions/${n}.mjs";\n`);
     }
   });

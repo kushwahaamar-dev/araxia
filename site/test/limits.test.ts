@@ -75,11 +75,24 @@ describe.each<StoreKind>(["memory", "postgres"])("mailbox (%s)", (kind) => {
     const c = clock();
     const ctx = ctxFor(await makeStore(kind, c), c);
     const codes: number[] = [];
-    for (let i = 0; i < 125; i++) codes.push((await putMessage(put(i % 100, sealed(), "198.51.100.9"), ctx)).status);
+    for (let i = 0; i < 65; i++) codes.push((await putMessage(put(i, sealed(), "198.51.100.9"), ctx)).status);
     expect(codes.filter((s) => s === 429).length).toBe(5);
-    expect((await putMessage(put(5, sealed(), "198.51.100.10"), ctx)).status).not.toBe(429);
+    expect((await putMessage(put(100, sealed(), "198.51.100.10"), ctx)).status).toBe(201);
     c.t += 60_000;
-    expect((await putMessage(put(106, sealed(), "198.51.100.9"), ctx)).status).not.toBe(429);
+    expect((await putMessage(put(101, sealed(), "198.51.100.9"), ctx)).status).toBe(201);
+  });
+
+  it("lets one address leave 400 messages in an hour, because each is kept that long", async () => {
+    const c = clock();
+    const ctx = ctxFor(await makeStore(kind, c), c);
+    let kept = 0;
+    for (let i = 0; i < 480; i++) {
+      if (i % 60 === 0) c.t += 60_000;
+      if ((await putMessage(put(i, sealed(28), "198.51.100.9"), ctx)).status === 201) kept++;
+    }
+    expect(kept).toBe(400);
+    c.t += 3_600_000;
+    expect((await putMessage(put(999, sealed(), "198.51.100.9"), ctx)).status).toBe(201);
   });
 });
 
