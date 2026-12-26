@@ -15,7 +15,7 @@ Static pages and five small functions for Vercel's free plan, plus a dev server 
 ## Run it
 
 ```
-npm run build -w @araxia/site      # bundles the functions into api/ and the page scripts into public/
+npm run build -w @araxia/site      # bundles the functions into functions/ and the page scripts into public/
 npm run dev -w @araxia/site        # http://127.0.0.1:42030, state in memory
 npm test -w @araxia/site           # builds, then runs the tests
 ```

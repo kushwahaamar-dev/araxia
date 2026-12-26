@@ -1,4 +1,5 @@
-// Bundles the functions into api/ (what Vercel runs) and the page scripts into public/.
+// Bundles the functions into functions/ and the page scripts into public/.
+// Vercel looks for functions before it builds, so api/ holds a tracked file for each, which points here.
 import { build } from "esbuild";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { readFile, writeFile } from "node:fs/promises";
@@ -10,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const at = (...p) => join(root, ...p);
 
-await rm(at("api"), { recursive: true, force: true });
+await rm(at("functions"), { recursive: true, force: true });
 await rm(at("public"), { recursive: true, force: true });
 await mkdir(at("public", "fonts"), { recursive: true });
 
@@ -21,7 +22,7 @@ const entries = async (dir, prefix = "") =>
 
 await build({
   entryPoints: [...(await entries("entries")), ...(await entries(join("entries", "till"), "till/"))],
-  outdir: at("api"),
+  outdir: at("functions"),
   outExtension: { ".js": ".mjs" },
   bundle: true,
   platform: "node",

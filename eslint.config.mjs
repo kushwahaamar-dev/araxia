@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/node_modules/**", "**/dist/**", "site/public/**", "site/api/**", "**/.chrome-tmp/**", "**/*.mjs", "packages/core/vectors/**"] },
+  { ignores: ["**/node_modules/**", "**/dist/**", "site/public/**", "**/.chrome-tmp/**", "**/*.mjs", "packages/core/vectors/**"] },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
   {
