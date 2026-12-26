@@ -7,7 +7,7 @@ It needs Node 22 or newer and has no dependencies. The mailbox for phones is a s
 ## Run it
 
 ```
-npx -y <release url>/araxia.tgz setup
+npx -y https://github.com/kushwahaamar-dev/araxia/releases/latest/download/araxia.tgz setup
 ```
 
 `scripts/pack.sh` builds `release/araxia.tgz` (one bundled file plus the approval page). I ran `npx -y` against a tarball served over http from an empty folder and it printed `Not set up. Run: araxia setup`. Nothing was left in that folder.
@@ -115,7 +115,7 @@ There is no Web Push in this build. The phone page stays open and keeps asking t
                "timeout": 900, "onFailure": "block" } ] } ] } }
 ```
 
-`onFailure: "block"` matters. Per the current hook documentation, a hook that fails or times out does not block the call unless that is set.
+`onFailure: "block"` matters. Without it, Claude Code 2.1.358 ran the command when the hook's program was missing, and its documentation says the same of a hook that times out. With it, the command was refused.
 
 The hook parses the command with its own shell reader (quotes, `;`, `&&`, `|`, subshells, `$( )`, backticks, heredocs, process substitution, redirects) and checks every simple command inside it against your rules. It looks through `sudo`, `env`, `time`, `nohup`, `xargs`, `find -exec`, `npx`, `npm exec`, `dlx`, `sh -c`, `eval`, `source`, script files read by shells, the bodies of `package.json` scripts, git aliases (from your git config and from `git -c alias.x=...`), assignments that change `PATH` or load code, and aliases or functions it cannot see (a command that is not a program on `PATH` and not a shell builtin is guarded). It also reads a program that is run by its path (a script with a shebang is read as its shell or interpreter would), the recipes a `make` target would run, the code an interpreter is given on the command line, in a here-document or through a pipe from `echo`, `printf` or `cat`, and a rule's command inside any quoted argument of a program it does not know (`ssh host 'git push --force'`). Rules match the spellings the tools accept: the start of a long option (`git push --del`), the start of an npm command name (`npm pub`), `vc` for `vercel`, `--target production` for `--prod`, and `docker buildx build --push` for `docker push`. Anything that cannot be read to the end, or takes longer than three seconds to read, counts as guarded. `test/guard.test.ts` holds about 70 phrasings that must wait and 24 that must pass.
 
@@ -127,16 +127,18 @@ An agent that can reach the same credentials another way can walk around any gat
 
 ## What was tested
 
-`npm run check` runs types, lint and the vitest suites (core 158, form 3, gate 196, site 59). `npm run test:browser -w @araxia/gate` runs 4 scripts in Chrome (Python Playwright 1.58 with CDP virtual authenticator, no real Touch ID):
+`npm run check` runs types, lint and the vitest suites (core 184, form 3, gate 349, site 80). `npm run test:browser -w @araxia/gate` runs these in Chrome (Python Playwright 1.58 with CDP virtual authenticator, no real Touch ID):
 
-- `local.py` (9 checks): setup through the localhost page, approve and run, refuse with a note, the pause after two refusals, three simultaneous asks answered one at a time, `araxia log`, and `araxia verify` of a stored receipt.
-- `phone.py` (5): an iPhone 13 sized browser pairs through the link, signs, approves and refuses through the in-memory mailbox.
+- `local.py` (10 checks): setup through the localhost page, approve and run, refuse with a note, the pause after two refusals, three simultaneous asks answered one at a time, `araxia log`, and `araxia verify` of a stored receipt.
+- `phone.py` (9, and 12 with `short`): an iPhone 13 sized browser pairs through the link, signs, approves and refuses through the in-memory mailbox, loses its network, reloads, lets a question run out, and is left open for ten minutes.
 - `hook.py` (14): the hook driven with the JSON Claude Code sends. A harmless command passes with no output, a guarded one is approved and rewritten, the rewrite runs once and the second try is refused, a chain is shown whole, a file edited after approval blocks the run and spends the approval, a refusal denies with the note, file tools are denied the state folder.
 - `page_safety.py` (12): direction override, zero-width space, mixed alphabets, unknown kind, extra field and expired request each leave the approve button disabled.
 
+`claude_session.py` (10) is run on its own, because it needs a logged-in `claude`. It starts real Claude Code sessions in a throwaway repository with permission prompts switched off and checks that `git push --force` waits for the person, whether the agent, a sub-agent, a background command or the Monitor tool runs it.
+
 I broke each of these once and watched the tests fail, then restored them: skipping answer verification, a nonce claim that always succeeds, the Host check, the git commit comparison, the changed-file comparison at run time, shell unwrapping in the guard, and the page's button lock.
 
-Not checked here: real phones, real Touch ID, Safari and Firefox, a real band for presence, and a real Claude Code session loading the hook. With `presence` set to `required` the gate asks the band's bridge over `<state>/band.sock` (see `docs/band.md`) before it carries anything out. That path is tested against the real Python bridge playing a recording, not against a band.
+Not checked here: real phones, real Touch ID, Safari and Firefox, a real band for presence, and other agents than Claude Code. With `presence` set to `required` the gate asks the band's bridge over `<state>/band.sock` (see `docs/band.md`) before it carries anything out. That path is tested against the real Python bridge playing a recording, not against a band.
 
 ## Files
 

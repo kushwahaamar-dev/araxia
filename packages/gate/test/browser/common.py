@@ -13,6 +13,7 @@ from pathlib import Path
 
 GATE = Path(__file__).resolve().parents[2]
 BUNDLE = GATE / "dist" / "araxia-test.mjs"
+LINK = r"(https?://[^\s/]+/(?:approve|pair)#\S+)"  # on this computer, or on a deployed site
 SCRATCH = Path(os.environ.get("ARAXIA_SCRATCH", tempfile.gettempdir()))
 
 
@@ -65,7 +66,7 @@ class Araxia:
                 line = self.lines.get_nowait()
             except queue.Empty:
                 return None
-            m = re.search(r"(http://localhost:\d+/(?:approve|pair)#\S+)", line)
+            m = re.search(LINK, line)
             if m:
                 return m.group(1)
 
@@ -73,7 +74,7 @@ class Araxia:
         """The approval link the gate printed."""
         while True:
             line = self.lines.get(timeout=timeout)
-            m = re.search(r"(http://localhost:\d+/(?:approve|pair)#\S+)", line)
+            m = re.search(LINK, line)
             if m:
                 return m.group(1)
 

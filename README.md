@@ -2,6 +2,10 @@
 
 Your agent asks. Your fingerprint answers, for exactly that and nothing else.
 
+**Try it: [tryaraxia.vercel.app](https://tryaraxia.vercel.app)** (two touches, nothing to install)
+
+![A payment form signed by a fingerprint approval and stamped Refused, because the amount on the agent's copy was changed from 42.00 to 4200.00](site/static/card.png)
+
 A coding agent wants to run `vercel deploy --prod`, publish a package, force-push or send a request with a secret in it. Araxia shows you the exact command on your laptop or your phone. Your passkey signs that action. A small program on your own machine, `araxia`, checks the signature against a key you pinned, runs exactly what you saw, once, and keeps a receipt that anyone can check later without asking us.
 
 The hackathon version of this project is kept under the git tag `hackrice-2026`. Files removed since then stay in git history, including a device address and a serial number that were committed before the cleanup.
@@ -11,10 +15,7 @@ The hackathon version of this project is kept under the git tag `hackrice-2026`.
 You need Node 22 or newer, a browser with passkeys, and a terminal.
 
 ```
-git clone https://github.com/kushwahaamar-dev/araxia && cd araxia
-npm install
-./scripts/pack.sh
-npx -y file:$PWD/release/araxia.tgz setup
+npx -y https://github.com/kushwahaamar-dev/araxia/releases/latest/download/araxia.tgz setup
 ```
 
 `setup` prints a link to a page on `localhost`. Open it if it did not open by itself, and touch the sensor to make a key, then once more to prove the key signs. It then offers to add a hook to Claude Code's `~/.claude/settings.json` and shows the lines first. It keeps a copy of the program in `~/.araxia/bin`, so from then on:
@@ -25,16 +26,17 @@ node ~/.araxia/bin/araxia.mjs run -- git push origin main
 
 shows the command, the folder, the git commit and any changed files, waits for your touch, checks again that nothing changed, and runs it. With the hook installed, Claude Code's own `git push --force`, `npm publish`, `vercel deploy --prod` and a few others wait for you the same way. `araxia guard add "git push"` adds a rule. The hook also sees Claude Code's file tools, so it can keep the agent out of araxia's folder and out of the settings that load the hook.
 
-To try the idea without installing anything on your machine, run the site and open `http://localhost:42030`:
+To try the idea first, open [the site](https://tryaraxia.vercel.app). You approve a $42 payment with your own fingerprint, then play the agent and try five ways to cheat a separate till that knows only your public key. Each fails on a named check.
+
+To approve from your phone:
 
 ```
-npm run build -w @araxia/site
-npm run dev -w @araxia/site
+node ~/.araxia/bin/araxia.mjs pair --site https://tryaraxia.vercel.app
 ```
 
-You play the agent. You approve a $42 payment with your own fingerprint, then try five ways to cheat a separate till that knows only your public key. Each fails on a named check.
+The site passes sealed messages between your computer and your phone and cannot read them. It runs on a free plan with a daily limit, so for steady use put up your own copy: `site/` deploys to Vercel as it is, and `npm run build -w @araxia/site && npm run dev -w @araxia/site` runs it on `http://localhost:42030`. A phone needs an https address, because a passkey does not work on a plain http address other than `localhost`.
 
-A real phone needs the site on an https address (a passkey will not work for a plain http address that is not `localhost`). Nothing here is hosted yet. `araxia pair --site https://...` pairs a phone against a site you run.
+To build the program from source, clone this repository and run `npm install && ./scripts/pack.sh`.
 
 ## How it works
 
@@ -54,7 +56,7 @@ Approval is not understanding. People approve most requests they are shown, so t
 
 The phone page is served by the site. A site operator could serve a page that shows one thing and signs another action. The gate would refuse a signature over any other action, but you would have been shown something false. On the laptop the page comes from the program itself.
 
-We tested with Chrome's virtual authenticator standing in for the fingerprint. We did not test a real phone, real Touch ID, Safari or Firefox passkeys, a Fitbit band, a real Claude Code session or a deployed site. `docs/CLAIMS.md` lists each claim with the test that shows it and what we do not claim.
+We tested with Chrome's virtual authenticator standing in for the fingerprint: the site as it is deployed, pairing and approving through it, and the hook inside real Claude Code sessions with permission prompts switched off (commands from the agent, from a sub-agent, in the background and through the Monitor tool all waited for the answer). We did not test a real phone, real Touch ID, Safari or Firefox passkeys, or a Fitbit band. `docs/CLAIMS.md` lists each claim with the test that shows it and what we do not claim.
 
 ## Layout
 
@@ -73,6 +75,6 @@ npm run check      # types, lint, vitest for every package and the site
 pytest -q          # the band bridge (pip install bleak pytest ruff mypy; also ruff check . and mypy --strict bridge analysis tests)
 ```
 
-The browser scripts (`npm run test:browser -w @araxia/gate`, `site/test/e2e/*.py`, `scripts/walkthrough.py`) need Python Playwright with Chrome and run by hand. Ports 42030 to 42039 are for local servers.
+The browser scripts (`npm run test:browser -w @araxia/gate`, `site/test/e2e/*.py`, `scripts/walkthrough.py`) need Python Playwright with Chrome and run by hand. So does `packages/gate/test/browser/claude_session.py`, which also needs a logged-in `claude`. Ports 42030 to 42039 are for local servers.
 
 MIT license. Report security problems as described in `SECURITY.md`.
