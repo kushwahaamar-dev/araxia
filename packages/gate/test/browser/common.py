@@ -102,13 +102,18 @@ def start_box(port):
     return proc
 
 
+_handed_out = set()
+
+
 def free_port():
-    """A port in 42030 to 42039 that nobody is listening on. Other sessions share this machine, so fixed ports collide."""
-    for port in random.sample(range(42030, 42040), 10):
+    """A port in 42030 to 42039 that nobody is listening on. Other sessions share this machine, so fixed ports collide.
+    A port is not handed out twice by one run, because the first caller has not started listening yet."""
+    for port in random.sample(sorted(set(range(42030, 42040)) - _handed_out), 10 - len(_handed_out)):
         with socket.socket() as s:
             try:
                 s.bind(("127.0.0.1", port))
             except OSError:
                 continue
+            _handed_out.add(port)
             return port
     raise RuntimeError("no free port between 42030 and 42039")
