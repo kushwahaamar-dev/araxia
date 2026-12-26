@@ -15,7 +15,7 @@
 <main id="main" class="home">
   <section class="hero" aria-labelledby="h1">
     <h1 id="h1">Your agent asks. Your fingerprint answers, for exactly that and nothing else.</h1>
-    <p class="lede" id="lede">You play the agent. It wants to pay Maple Power $42. Approve with your own fingerprint, then try to cheat the shop's till. It takes two touches: one makes a key for this visit, one approves.</p>
+    <p class="lede" id="lede">An agent wants to pay your $42 power bill. Approve it with your own fingerprint, then play the agent and try to cheat the shop's till. It takes two touches: one makes a key for this visit, one approves.</p>
   </section>
 
   <section class="desk" id="form" aria-label="The approval form" data-try>
@@ -26,12 +26,13 @@
     <div class="tabs" role="group" aria-label="Which copy to look at">
         <!--tabs-->
     </div>
-    <div class="thumb" id="thumb">
-      <p class="status" id="status" role="status" aria-live="polite"></p>
-      <button class="approve" type="button" data-approve></button>
-    </div>
-    <noscript><p class="status">This demo needs JavaScript to make a key and to touch it. The form above is the sample it fills in, and a recorded run is further down.</p></noscript>
   </section>
+
+  <div class="thumb" id="thumb">
+    <button class="approve" type="button" data-approve></button>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <noscript><p class="status">This demo needs JavaScript to make a key and to touch it. The form is the sample it fills in, and a recorded run is further down.</p></noscript>
+  </div>
 
   <section class="answer" id="answer" aria-live="polite" aria-labelledby="h-answer" hidden>
     <div class="slip" id="slip">
@@ -65,15 +66,17 @@
   <!--recorded-->
 
   <section class="prose" aria-labelledby="h-how">
-    <h2 id="h-how">What just happened</h2>
-    <p>Your device signed a hash of the action as the page printed it: who gets paid, how much, in what currency, for what, and until when. The till sent the fields, including a fresh single-use number. The page worked out the hash itself from the fields it showed you, so nobody could hand it a different one.</p>
-    <p>The till checks the signature against the public key it was given at the start, with no help from this site's other parts. It builds the action it is about to carry out and checks your signature against that, never against the copy that came back. Then it writes the single-use number down before it acts, so ten requests at once still pay once.</p>
+    <h2 id="h-how">How the check works</h2>
+    <p>Your device signs a hash of the form: who gets paid, how much, in what currency, for what, and until when. The till sends those fields with a fresh single-use number. The page works out the hash itself from the fields it shows you, so nobody can hand it a different one.</p>
+    <p>The till checks the signature against the public key it was given at the start, with no help from this site's other parts. It builds the payment it is about to make and checks your signature against that, never against the copy that came back. Then it writes the single-use number down before it pays, so ten requests at once still pay once.</p>
     <p>Change anything on the copy and it no longer matches the shop's. A carbon form works the same way: the pen marks every sheet, and a sheet someone altered afterwards will not match the others laid on top of it.</p>
   </section>
 
-  <section class="prose" aria-labelledby="h-use">
-    <h2 id="h-use">For your own agent</h2>
-    <p>The same check guards commands on your machine. A small program, <code>araxia</code>, sits between a coding agent and the things that can hurt: <code>vercel deploy --prod</code>, a package publish, a force-push, a payment. It shows the exact argument list on your phone or laptop, waits for your fingerprint, checks again that nothing changed, and then runs exactly that list. Setup and the Claude Code hook are in the <a href="https://github.com/kushwahaamar-dev/araxia">repository</a>.</p>
+  <section class="prose" id="install" aria-labelledby="h-use">
+    <h2 id="h-use">Put it in front of your own agent</h2>
+    <p>The same check guards commands on your machine. A small program, <code>araxia</code>, sits between a coding agent and the things that can hurt: <code>vercel deploy --prod</code>, a package publish, a force-push. It shows the exact command on your laptop or phone, waits for your fingerprint, checks again that nothing changed, and then runs exactly that.</p>
+    <pre class="cmd" tabindex="0" aria-label="The install command"><code><!--install--></code></pre>
+    <p>It needs Node 22 or newer. It opens a page on your own machine to make the key, then offers to add a hook to Claude Code and shows you the lines first. Everything else is in the <a href="https://github.com/kushwahaamar-dev/araxia#readme">README</a>.</p>
     <h3>What the mailbox can see</h3>
     <p>Phones talk to your machine through a mailbox on this site. It sees random ids, message sizes and times. It cannot read a message, change one, or approve for you, because the key that decides is your device's and your machine pins it.</p>
     <h3>What this does not stop</h3>

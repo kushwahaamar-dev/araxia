@@ -81,13 +81,19 @@ async function call<T>(path: string, body: unknown): Promise<T> {
   return data;
 }
 
+/** The form shows times the way a person writes them. The exact text that is signed stays on hover and in the receipt. */
+const clock = new Intl.DateTimeFormat([], { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+
 function fillSheets(action: Action): void {
   const rows = new Map(describe(action).map((r) => [r.key, r.lines.join("\n")]));
   const serial = action.nonce.replace(/[^A-Za-z0-9]/g, "").slice(0, 6).toUpperCase();
   for (const sheet of sheets) {
     for (const [key, value] of [...rows, ["serial", serial], ["nonce", action.nonce]] as [string, string][]) {
       const el = sheet.querySelector<HTMLElement>(`[data-f="${key}"]`);
-      if (el) el.textContent = value;
+      if (!el) continue;
+      const at = key === "asked" || key === "until" ? parseTime(value) : null;
+      el.textContent = at === null ? value : clock.format(at);
+      if (at !== null) el.title = `Signed as ${value}`;
     }
   }
 }

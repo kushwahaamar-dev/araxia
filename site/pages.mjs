@@ -38,7 +38,19 @@ export const sheets = () => COPIES.map((c, i) => sheet(c, i === 0)).join("");
 export const tabs = () =>
   COPIES.map((c, i) => `<button type="button" class="tab-${c.id}" data-tab="${c.id}" aria-pressed="${i === 0}">${c.name}<small>${c.who}</small></button>`).join("\n        ");
 
-export const css = `<link rel="stylesheet" href="/fonts.css">
+/** Where the site lives, for the link picture. A copy hosted elsewhere sets ARAXIA_SITE_URL when it builds. */
+const SITE = process.env.ARAXIA_SITE_URL ?? "https://tryaraxia.vercel.app";
+export const install = "npx -y https://github.com/kushwahaamar-dev/araxia/releases/latest/download/araxia.tgz setup";
+
+export const css = `<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Araxia">
+<meta property="og:image" content="${SITE}/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A payment form with a signature drawn from a fingerprint approval, stamped Refused because the amount was changed.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/form.css">
 <link rel="stylesheet" href="/press.css">
 <link rel="stylesheet" href="/site.css">`;
@@ -47,9 +59,10 @@ export const top = `<a class="skip" href="#main">Skip to the content</a>
 <header class="top">
   <a class="brand" href="/">Araxia</a>
   <nav aria-label="Pages">
-    <a href="/verify">Verify a receipt</a>
+    <a href="/#install">Install</a>
+    <a href="/verify">Verify<span class="more"> a receipt</span></a>
     <a href="/spec">Format</a>
-    <a href="/band">Heart-rate band</a>
+    <a href="/band">Wristband</a>
     <a href="https://github.com/kushwahaamar-dev/araxia">Source</a>
   </nav>
 </header>`;

@@ -4,7 +4,7 @@ import { build } from "esbuild";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { css, foot, recordedSection, vectorsTable, limitsTable, sheets, tabs, top } from "./pages.mjs";
+import { css, foot, install, recordedSection, vectorsTable, limitsTable, sheets, tabs, top } from "./pages.mjs";
 import words from "./shared/verdicts.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
 
@@ -63,7 +63,7 @@ for (const name of await readdir(at("static"))) {
   const html = await readFile(at("static", name), "utf8");
   await writeFile(
     at("public", name.replace(".src", "")),
-    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--recorded-->", recorded).replace("<!--vectors-->", vectorsTable(vectors)).replace("<!--sample-->", sample).replace("<!--limits-->", limitsTable(band.others.limits)),
+    html.replace("<!--css-->", css).replace("<!--top-->", top).replace("<!--foot-->", foot).replace("<!--sheets-->", sheets()).replace("<!--tabs-->", tabs()).replace("<!--install-->", install).replace("<!--recorded-->", recorded).replace("<!--vectors-->", vectorsTable(vectors)).replace("<!--sample-->", sample).replace("<!--limits-->", limitsTable(band.others.limits)),
   );
 }
 const fonts = at("..", "packages", "form", "fonts");

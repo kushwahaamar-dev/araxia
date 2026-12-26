@@ -106,7 +106,7 @@ function drawRecording(): void {
   const i = state.at;
   svg.append(el("line", { class: "cursor", x1: x(r.t[i]!), x2: x(r.t[i]!), y1: top - 6, y2: sy + 30 }), el("circle", { class: "dot", cx: x(r.t[i]!), cy: y(r.bpm[i]!), r: 5 }));
   // drawn after the cursor line so the line does not run through it
-  svg.append(el("text", { class: "muted", x: 4, y: sy - 5 }, "What the detector says"));
+  svg.append(el("text", { class: "muted", x: W - R, y: sy - 6, "text-anchor": "end" }, "What the detector says"));
   $("cap1").textContent = summaryText(r);
   svg.setAttribute("aria-label", summaryText(r));
   readout(r);

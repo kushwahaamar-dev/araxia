@@ -45,6 +45,24 @@ describe("the built site", () => {
     expect(home).toContain("This is not the order the till made.");
   });
 
+  it("prints the install command, and every page has the icon and the link picture", () => {
+    expect(read("index.html")).toContain("npx -y https://github.com/kushwahaamar-dev/araxia/releases/latest/download/araxia.tgz setup");
+    for (const p of [...pages, "404"]) {
+      const html = read(`${p}.html`);
+      expect(html).not.toMatch(/<!--[a-z]+-->/);
+      expect(html).toContain('rel="icon" href="/icon.svg"');
+      expect(html).toMatch(/og:image" content="https:\/\/[^"]+\/card\.png"/);
+    }
+  });
+
+  it("has a tracked file for every function, because Vercel looks for them before it builds", () => {
+    const names = ["box", "till/start", "till/pin", "till/order", "till/pay"];
+    for (const n of names) {
+      const verbs = [...readFileSync(join(root, "entries", `${n}.ts`), "utf8").matchAll(/export async function (\w+)/g)].map((m) => m[1]);
+      expect(readFileSync(join(root, "api", `${n}.mjs`), "utf8")).toBe(`export { ${verbs.join(", ")} } from "${"../".repeat(n.split("/").length)}functions/${n}.mjs";\n`);
+    }
+  });
+
   it("uses no gradients and no capital-letter labels", () => {
     for (const css of ["press.css", "site.css"]) {
       expect(read(css)).not.toMatch(/gradient/);
