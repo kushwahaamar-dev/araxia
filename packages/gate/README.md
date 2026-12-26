@@ -27,7 +27,8 @@ All of these were run for this README, with a scratch `HOME` and Chrome's virtua
 | `araxia log` | What was asked, approved, refused and run. Lists approvals that were used but never reported finished. |
 | `araxia verify <receipt, file or nonce>` | Runs every check against the pinned keys and prints each result. |
 | `araxia guard list\|add\|rm RULE` | The commands that need approval. `rm` needs an approval. |
-| `araxia resume` | Lets the agent ask again after two refusals in a row paused it for five minutes. Needs a terminal. |
+| `araxia resume` | Lets the agent ask again after two refusals in a row paused it for five minutes. Needs a terminal and your fingerprint, because any program can open a terminal. |
+| `araxia repair` | Copies the program again and rewrites the Claude Code hook, for example after `brew upgrade node` moved the node the old hook named. |
 | `araxia export <receipt, file or nonce>` | Prints a file that the site's `/verify` page can open: the receipt and the pinned key it was signed by. |
 | `araxia presence required\|off` | Turns the band check on or off. Turning it off needs a terminal and an approval. |
 | `araxia status`, `araxia hash`, `araxia forget --yes` | Summary, the approval page's SHA-256, and delete everything (an existing key must approve, and the Claude Code hook is removed). |
@@ -109,20 +110,20 @@ There is no Web Push in this build. The phone page stays open and long-polls, an
 `araxia setup` shows these lines before adding them to `~/.claude/settings.json`:
 
 ```json
-{ "hooks": { "PreToolUse": [ { "matcher": "Bash|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit",
+{ "hooks": { "PreToolUse": [ { "matcher": "Bash|Monitor|Read|Grep|Glob|Write|Edit|MultiEdit|NotebookEdit",
   "hooks": [ { "type": "command", "command": "<node>", "args": ["<home>/.araxia/bin/araxia.mjs", "hook"],
                "timeout": 900, "onFailure": "block" } ] } ] } }
 ```
 
 `onFailure: "block"` matters. Per the current hook documentation, a hook that fails or times out does not block the call unless that is set.
 
-The hook parses the command with its own shell reader (quotes, `;`, `&&`, `|`, subshells, `$( )`, backticks, heredocs, process substitution, redirects) and checks every simple command inside it against your rules. It looks through `sudo`, `env`, `time`, `nohup`, `xargs`, `find -exec`, `npx`, `npm exec`, `dlx`, `sh -c`, `eval`, `source`, script files read by shells, the bodies of `package.json` scripts, git aliases (from your git config and from `git -c alias.x=...`), assignments that change `PATH` or load code, and aliases or functions it cannot see (a command that is not a program on `PATH` and not a shell builtin is guarded). Anything that cannot be read to the end counts as guarded. `test/guard.test.ts` holds about 70 phrasings that must wait and 24 that must pass.
+The hook parses the command with its own shell reader (quotes, `;`, `&&`, `|`, subshells, `$( )`, backticks, heredocs, process substitution, redirects) and checks every simple command inside it against your rules. It looks through `sudo`, `env`, `time`, `nohup`, `xargs`, `find -exec`, `npx`, `npm exec`, `dlx`, `sh -c`, `eval`, `source`, script files read by shells, the bodies of `package.json` scripts, git aliases (from your git config and from `git -c alias.x=...`), assignments that change `PATH` or load code, and aliases or functions it cannot see (a command that is not a program on `PATH` and not a shell builtin is guarded). It also reads a program that is run by its path (a script with a shebang is read as its shell or interpreter would), the recipes a `make` target would run, the code an interpreter is given on the command line, in a here-document or through a pipe from `echo`, `printf` or `cat`, and a rule's command inside any quoted argument of a program it does not know (`ssh host 'git push --force'`). Rules match the spellings the tools accept: the start of a long option (`git push --del`), the start of an npm command name (`npm pub`), `vc` for `vercel`, `--target production` for `--prod`, and `docker buildx build --push` for `docker push`. Anything that cannot be read to the end, or takes longer than three seconds to read, counts as guarded. `test/guard.test.ts` holds about 70 phrasings that must wait and 24 that must pass.
 
 For a guarded command the hook builds a `run` action (one literal command becomes its argument list, anything else becomes `bash -c '<the whole text>'`), waits, and then answers `allow` with the command rewritten to `araxia run --ticket N`. That command checks the receipt again, claims the nonce, looks at the machine again and runs exactly the approved argument list. A refusal answers `deny` with your note. File tools are denied access to araxia's state folder, including through symlinks.
 
 ## The honest limit
 
-An agent that can reach the same credentials another way can walk around any gate. This one runs as you. An agent with a shell outside the hook can edit `~/.araxia/config.json` and pin its own key, read `secrets.json`, or replace the copy of the program the hook points to. To close that: have the harness enforce the hook (managed settings, or Claude Code's sandbox with the state folder denied), keep secrets only in the gate's store and out of the agent's environment, and ideally run the gate as another user. `setup`, `pair`, `forget`, `resume` and removing a rule need a terminal and, once a key exists, an approval by that key. That stops a script in the agent's shell from doing them. It does not stop the agent from editing files directly.
+An agent that can reach the same credentials another way can walk around any gate. This one runs as you. An agent with a shell outside the hook can edit `~/.araxia/config.json` and pin its own key, read `secrets.json`, or replace the copy of the program the hook points to. To close that: have the harness enforce the hook (managed settings, or Claude Code's sandbox with the state folder denied), keep secrets only in the gate's store and out of the agent's environment, and ideally run the gate as another user. `setup`, `pair`, `forget`, `resume` and removing a rule need a terminal and, once a key exists, an approval by that key (`resume` needs the approval whatever else is true). That stops a script in the agent's shell from doing them. It does not stop the agent from editing files directly.
 
 ## What was tested
 

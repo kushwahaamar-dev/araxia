@@ -518,13 +518,13 @@ class Reader {
     const text = dirs.flatMap((d) => names.map((n) => readSmall(resolveIn(d, n)))).find((t) => t !== null) ?? null;
     if (text === null) return;
     const rules = new Map<string, { deps: string[]; lines: string[] }>();
+    const vars = new Map<string, string>();
     let current: string[] = [];
     let first: string | undefined;
     for (const line of text.replace(/\\\n/g, " ").split("\n")) {
       const header = /^([^\s#:=][^:=]*):(?![=:])(.*)$/.exec(line);
       if (line.startsWith("\t")) {
-        const recipe = line.slice(1).replace(/^[@+-]+/, "").replace(/\$\(MAKE\)/g, "make");
-        for (const t of current) rules.get(t)?.lines.push(recipe.replace(/\$[({]([A-Za-z_][\w.-]*)[)}]/g, (_m, n: string) => `$${n.replace(/\W/g, "_")}`));
+        for (const t of current) rules.get(t)?.lines.push(line.slice(1).replace(/^[@+-]+/, ""));
       } else if (header) {
         current = header[1]!.trim().split(/\s+/);
         const deps = header[2]!.split("#")[0]!.trim().split(/\s+/).filter((d) => d !== "" && !d.includes("|"));
@@ -534,8 +534,19 @@ class Reader {
           rules.set(t, r);
           if (first === undefined && !t.startsWith(".")) first = t;
         }
-      } else if (line.trim() !== "" && !line.startsWith("#")) current = [];
+      } else if (line.trim() !== "" && !line.startsWith("#")) {
+        current = [];
+        const assign = /^([A-Za-z_][\w.-]*)\s*([:?+]?)=\s*(.*)$/.exec(line);
+        const [, name, op, value] = assign ?? [];
+        if (name !== undefined && (op !== "?" || !vars.has(name))) vars.set(name, op === "+" ? `${vars.get(name) ?? ""} ${value ?? ""}`.trim() : (value ?? "").split("#")[0]!.trim());
+      }
     }
+    // $(NAME) is the Makefile's own variable, so it is filled in from the Makefile; one that is not defined there stays unknown
+    const fill = (line: string): string => {
+      let out = line.replace(/\$\(MAKE\)/g, "make");
+      for (let pass = 0; pass < 3; pass++) out = out.replace(/\$[({]([A-Za-z_][\w.-]*)[)}]/g, (_m, n: string) => vars.get(n) ?? `$${n.replace(/\W/g, "_")}`);
+      return out;
+    };
     const wanted = new Set<string>();
     const visit = (t: string): void => {
       if (wanted.has(t) || !rules.has(t)) return;
@@ -543,7 +554,7 @@ class Reader {
       for (const d of rules.get(t)!.deps) visit(d);
     };
     for (const t of targets.length > 0 ? targets : first ? [first] : []) visit(t);
-    for (const t of wanted) for (const line of rules.get(t)!.lines) this.command(line, depth + 1);
+    for (const t of wanted) for (const line of rules.get(t)!.lines) this.command(fill(line), depth + 1);
   }
 
   private araxia(args: string[]): void {
