@@ -165,7 +165,7 @@ async function ask(t: Transport, msg: Extract<ToPage, { type: "ask" }>): Promise
   const clock = el("p", { class: "clock" });
   if (head) top.insertBefore(el("div", { class: "ask" }, head, clock), top.children[1] ?? null);
   for (const p of problems) top.insertBefore(el("p", { class: "problem", role: "alert" }, p.sentence), top.children[1] ?? null);
-  if (rows.length > 0) top.insertBefore(lift, top.querySelector(".box"));
+  if (rows.length > 0) top.insertBefore(lift, top.querySelector(":scope > .box, :scope > .fine"));
   // Even when the button is withheld, the person sees what was sent, with every hidden character written out.
   for (const [key, value] of problems.length > 0 ? raw : []) {
     const lines = (Array.isArray(value) ? value : [value]).map((v) => visible(typeof v === "string" ? v : JSON.stringify(v), true));

@@ -15,7 +15,7 @@
 .sheet > .btn { width: 100%; margin-top: 0.8rem; }
 .copy-title { font-weight: 700; font-size: 0.85rem; color: var(--print); margin: 0 0 0.4rem; }
 .lift-hint { display: block; background: transparent; border: 1.5px solid var(--line); border-radius: 3px; font: inherit; font-size: 0.9rem; color: var(--ink); padding: 0.45rem 0.75rem; margin: 0 0 0.8rem; cursor: pointer; touch-action: manipulation; }
-.why { margin: 0.6rem 0 0; }
+.why { margin: 1.3rem 0 0; }
 .why label { display: block; font-size: 0.75rem; color: var(--print); }
 .stamp { margin-top: 0.5rem; }
 .tiny { font-size: 0.75rem; }

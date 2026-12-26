@@ -37,7 +37,7 @@ with sync_playwright() as p:
         print("".join(setup.log)); raise
     page.goto("about:blank")
     page.goto(link2)
-    page.get_by_text("Run a command").first.wait_for()
+    page.get_by_text("Confirm with your key").first.wait_for()
     page.get_by_role("button", name="Approve with fingerprint").click()
     page.get_by_text("Approved").wait_for()
     page.screenshot(path=str(home / "approved.png"))
@@ -74,7 +74,15 @@ with sync_playwright() as p:
     code, out, err = third.finish()
     check("asking is paused after two refusals", code == 3 and "paused" in err, err)
 
-    subprocess.run(["node", str(BUNDLE), "resume"], env=env, check=True, capture_output=True)
+    # lifting the pause takes the fingerprint too, because any program can open a terminal
+    resume = Araxia(["resume"], env)
+    page.goto("about:blank")
+    page.goto(resume.link())
+    page.get_by_text("Confirm with your key").first.wait_for()
+    page.get_by_role("button", name="Approve with fingerprint").click()
+    page.get_by_text("Approved").wait_for()
+    code, out, err = resume.finish()
+    check("resume needs the fingerprint and lifts the pause", code == 0 and "allowed again" in err, err)
     # three agents ask at once: one question is open at a time, each gets its own answer
     procs = [Araxia(["run", "--", "echo", f"agent {i}"], env, cwd=work) for i in range(3)]
     import time
